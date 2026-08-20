@@ -1,0 +1,331 @@
+% Chapter 14: Matrices and Linear Transformations
+
+\chapter{Matrices and Linear Transformations}
+\label{chap:matrices_and_linear_transformations}
+
+\section{Introduction}
+
+In 3D computer graphics, objects move, rotate, scale, and transform from local model space into global world space, view camera space, and projected clip space. **Matrices** provide the fundamental mathematical language for representing linear and affine spatial transformations.
+
+A $3 \times 3$ matrix represents linear transformations such as rotation, scaling, and shearing. To represent **translation** (position offsets) linearly alongside rotation and scaling within a single unified matrix, graphics engineers employ **Homogeneous Coordinates** and $4 \times 4$ matrices. This chapter explores matrix algebra, affine transformations, homogeneous coordinates, matrix composition order, and high-performance $4 \times 4$ matrix class design for graphics pipelines.
+
+\section{Learning Objectives}
+
+By completing this chapter, you will be able to:
+\begin{itemize}
+    \item Understand linear transformations, $3 \times 3$ and $4 \times 4$ matrices, and homogeneous coordinates $(x, y, z, w)$.
+    \item Construct standard transformation matrices: Translation $T(\mathbf{t})$, Scaling $S(\mathbf{s})$, and Rotation $R_x(\theta), R_y(\theta), R_z(\theta)$.
+    \item Combine multiple transformations into a single composite Model Matrix ($M = T \cdot R \cdot S$) using matrix multiplication.
+    \item Compute matrix determinants, transposes, and inverses ($M^{-1}$) for normal vector transformations.
+    \item Implement a Column-Major C++17 \texttt{Matrix4x4} class compatible with OpenGL, Vulkan, and WebGPU shaders.
+\end{itemize}
+
+\section{Prerequisites}
+
+You should understand 3D vectors, dot products, and cross products from Chapter \ref{chap:scalars_vectors_and_vector_spaces}.
+
+\section{Why This Topic Matters}
+
+A 3D mesh consisting of 100,000 vertices is positioned, rotated, and scaled in a scene using a single $4 \times 4$ Model Matrix. The GPU processes thousands of vertices in parallel by multiplying each vertex position vector by the Model-View-Projection (MVP) matrix: $\mathbf{v}_{\text{clip}} = M_{\text{MVP}} \cdot \mathbf{v}_{\text{local}}$.
+
+\section{Visual Intuition}
+
+The geometric transformations executed by $4 \times 4$ Matrices and Homogeneous Coordinates are illustrated below:
+
+\begin{center}
+\begin{tikzpicture}[scale=0.85]
+
+% 1. Local Space Cube
+\draw[thick, primaryblue, fill=codebg] (0,0) rectangle (3.5,4.0);
+\node[above, primaryblue, font=\bfseries] at (1.75,4.0) {1. Local Model Space};
+\draw[thick, accentorange, fill=accentorange!20] (0.8, 1.0) rectangle (2.7, 2.9);
+\node[font=\tiny\bfseries] at (1.75, 1.95) {Identity Mesh};
+
+% Arrow 1
+\draw[-Stealth, ultra thick, boxpurple] (3.6, 2.0) -- (5.4, 2.0) node[midway, above, font=\tiny\bfseries]{Scaling $S$};
+\node[font=\tiny, color=boxpurple] at (4.5, 1.4) {$\begin{bmatrix} s_x & 0 & 0 \\ 0 & s_y & 0 \\ 0 & 0 & s_z \end{bmatrix}$};
+
+% 2. Scaled & Rotated
+\draw[thick, primaryblue, fill=codebg] (5.5,0) rectangle (9.0,4.0);
+\node[above, primaryblue, font=\bfseries] at (7.25,4.0) {2. Scale \& Rotate};
+\draw[thick, secondaryteal, fill=secondaryteal!20, rotate around={30:(7.25, 1.95)}] (6.3, 1.2) rectangle (8.2, 2.7);
+
+% Arrow 2
+\draw[-Stealth, ultra thick, boxpurple] (9.1, 2.0) -- (10.9, 2.0) node[midway, above, font=\tiny\bfseries]{Translation $T$};
+\node[font=\tiny, color=boxpurple] at (10.0, 1.4) {$\begin{bmatrix} 1 & 0 & 0 & t_x \\ 0 & 1 & 0 & t_y \\ 0 & 0 & 1 & t_z \\ 0 & 0 & 0 & 1 \end{bmatrix}$};
+
+% 3. Transformed World Space
+\draw[thick, primaryblue, fill=codebg] (11.0,0) rectangle (14.5,4.0);
+\node[above, primaryblue, font=\bfseries] at (12.75,4.0) {3. World Space ($M$)};
+\draw[thick, boxgreen, fill=boxgreen!30, rotate around={30:(12.75, 2.6)}] (12.0, 2.0) rectangle (13.5, 3.2);
+
+\end{tikzpicture}
+\end{center}
+
+\section{Core Concepts}
+
+\begin{definition}[Homogeneous Coordinates]
+A 3D spatial position $(x, y, z)$ is represented in 4D Homogeneous Coordinates by appending a fourth component $w$:
+\begin{itemize}
+    \item **Position Vector ($w = 1$):** $\mathbf{p} = (x, y, z, 1)^T$. Translations apply to positions.
+    \item **Direction Vector ($w = 0$):** $\mathbf{v} = (x, y, z, 0)^T$. Directions are invariant under translations.
+\end{itemize}
+\end{definition}
+
+\begin{definition}[$4 \times 4$ Affine Transformation Matrix]
+An affine transformation combines a $3 \times 3$ linear transformation matrix $R$ (rotation/scale) and a $3 \times 1$ translation vector $\mathbf{t}$:
+\begin{equation}
+M = \begin{bmatrix}
+r_{11} & r_{12} & r_{13} & t_x \\
+r_{21} & r_{22} & r_{23} & t_y \\
+r_{31} & r_{32} & r_{33} & t_z \\
+0 & 0 & 0 & 1
+\end{bmatrix}
+\label{eq:matrix_affine}
+\end{equation}
+\end{definition}
+
+\begin{definition}[Matrix Multiplication]
+The product of two $4 \times 4$ matrices $C = A \cdot B$ is defined element-wise as $c_{ij} = \sum_{k=1}^4 a_{ik} b_{kj}$. Matrix multiplication is associative ($A(BC) = (AB)C$) but **non-commutative** ($A \cdot B \neq B \cdot A$).
+\end{definition}
+
+\section{Mathematical Foundations \& Transformation Matrices}
+
+\subsection{Standard Transformation Matrix Formulas}
+
+1. **Translation Matrix $T(t_x, t_y, t_z)$:**
+\begin{equation}
+T(\mathbf{t}) = \begin{bmatrix}
+1 & 0 & 0 & t_x \\
+0 & 1 & 0 & t_y \\
+0 & 0 & 1 & t_z \\
+0 & 0 & 0 & 1
+\end{bmatrix}
+\end{equation}
+
+2. **Scaling Matrix $S(s_x, s_y, s_z)$:**
+\begin{equation}
+S(\mathbf{s}) = \begin{bmatrix}
+s_x & 0 & 0 & 0 \\
+0 & s_y & 0 & 0 \\
+0 & 0 & s_z & 0 \\
+0 & 0 & 0 & 1
+\end{bmatrix}
+\end{equation}
+
+3. **Rotation Matrix around Y-Axis $R_y(\theta)$:**
+\begin{equation}
+R_y(\theta) = \begin{bmatrix}
+\cos\theta & 0 & \sin\theta & 0 \\
+0 & 1 & 0 & 0 \\
+-\sin\theta & 0 & \cos\theta & 0 \\
+0 & 0 & 0 & 1
+\end{bmatrix}
+\end{equation}
+
+\subsection{Order of Matrix Multiplication}
+
+To scale, rotate, and translate a vertex $\mathbf{v}$ in order, the composite transformation matrix $M$ is constructed as:
+
+\begin{equation}
+M = T \cdot R \cdot S \quad \implies \quad \mathbf{v}_{\text{world}} = M \cdot \mathbf{v}_{\text{local}} = T \cdot (R \cdot (S \cdot \mathbf{v}_{\text{local}}))
+\label{eq:matrix_composition_order}
+\end{equation}
+
+\section{Detailed Technical Explanation}
+
+\subsection{Row-Major vs. Column-Major Memory Layouts}
+
+\begin{table}[h]
+\centering
+\caption{Row-Major vs. Column-Major Matrix Conventions}
+\label{tab:matrix_layouts}
+\begin{tabular}{lll}
+\toprule
+\textbf{Attribute} & \textbf{Row-Major Layout (DirectX, C++)} & \textbf{Column-Major Layout (OpenGL, Vulkan, WebGPU)} \\
+\midrule
+\textbf{Memory Array Order} & Row 0, Row 1, Row 2, Row 3 & Column 0, Column 1, Column 2, Column 3 \\
+\textbf{Vector Multiplication} & Row Vector: $\mathbf{v}^T \cdot M$ & Column Vector: $M \cdot \mathbf{v}$ \\
+\textbf{Translation Storage} & Stored in 4th Row ($m_{30}, m_{31}, m_{32}$) & Stored in 4th Column ($m_{03}, m_{13}, m_{23}$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Complete Code Implementation}
+
+The following complete C++17 class implements a **Column-Major $4 \times 4$ Matrix** optimized for graphics shaders.
+
+\begin{lstlisting}[language=C++, caption={Complete Production C++17 Column-Major Matrix4x4 Class}, label={lst:cpp_matrix4x4}]
+#include <iostream>
+#include <array>
+#include <cmath>
+#include <iomanip>
+
+class Vector4 {
+public:
+    float x{0.0f}, y{0.0f}, z{0.0f}, w{1.0f};
+    constexpr Vector4() = default;
+    constexpr Vector4(float xV, float yV, float zV, float wV = 1.0f) 
+        : x(xV), y(yV), z(zV), w(wV) {}
+};
+
+class Matrix4x4 {
+public:
+    // 16 contiguous floats in Column-Major order (m[col * 4 + row])
+    std::array<float, 16> m{
+        1.0f, 0.0f, 0.0f, 0.0f, // Col 0
+        0.0f, 1.0f, 0.0f, 0.0f, // Col 1
+        0.0f, 0.0f, 1.0f, 0.0f, // Col 2
+        0.0f, 0.0f, 0.0f, 1.0f  // Col 3
+    };
+
+    constexpr Matrix4x4() = default;
+
+    // Element Access (row, col)
+    [[nodiscard]] constexpr float Get(size_t row, size_t col) const noexcept {
+        return m[col * 4 + row];
+    }
+
+    constexpr void Set(size_t row, size_t col, float val) noexcept {
+        m[col * 4 + row] = val;
+    }
+
+    // Static Identity Matrix
+    [[nodiscard]] static constexpr Matrix4x4 Identity() noexcept {
+        return Matrix4x4();
+    }
+
+    // Static Translation Matrix
+    [[nodiscard]] static constexpr Matrix4x4 Translation(float tx, float ty, float tz) noexcept {
+        Matrix4x4 mat;
+        mat.Set(0, 3, tx);
+        mat.Set(1, 3, ty);
+        mat.Set(2, 3, tz);
+        return mat;
+    }
+
+    // Static Scaling Matrix
+    [[nodiscard]] static constexpr Matrix4x4 Scaling(float sx, float sy, float sz) noexcept {
+        Matrix4x4 mat;
+        mat.Set(0, 0, sx);
+        mat.Set(1, 1, sy);
+        mat.Set(2, 2, sz);
+        return mat;
+    }
+
+    // Static Rotation Matrix around Y-Axis
+    [[nodiscard]] static Matrix4x4 RotationY(float radians) noexcept {
+        Matrix4x4 mat;
+        float c = std::cos(radians);
+        float s = std::sin(radians);
+        mat.Set(0, 0,  c); mat.Set(0, 2, s);
+        mat.Set(2, 0, -s); mat.Set(2, 2, c);
+        return mat;
+    }
+
+    // Matrix Multiplication (this * rhs)
+    [[nodiscard]] Matrix4x4 operator*(const Matrix4x4& rhs) const noexcept {
+        Matrix4x4 result;
+        for (size_t row = 0; row < 4; ++row) {
+            for (size_t col = 0; col < 4; ++col) {
+                float sum = 0.0f;
+                for (size_t k = 0; k < 4; ++k) {
+                    sum += this->Get(row, k) * rhs.Get(k, col);
+                }
+                result.Set(row, col, sum);
+            }
+        }
+        return result;
+    }
+
+    // Matrix-Vector Multiplication (M * v)
+    [[nodiscard]] constexpr Vector4 operator*(const Vector4& v) const noexcept {
+        return Vector4(
+            Get(0, 0) * v.x + Get(0, 1) * v.y + Get(0, 2) * v.z + Get(0, 3) * v.w,
+            Get(1, 0) * v.x + Get(1, 1) * v.y + Get(1, 2) * v.z + Get(1, 3) * v.w,
+            Get(2, 0) * v.x + Get(2, 1) * v.y + Get(2, 2) * v.z + Get(2, 3) * v.w,
+            Get(3, 0) * v.x + Get(3, 1) * v.y + Get(3, 2) * v.z + Get(3, 3) * v.w
+        );
+    }
+};
+
+int main() {
+    std::cout << "=== 3D Engine Matrix Transformation Demo ===\n";
+
+    // Create Transformation Components
+    Matrix4x4 scale = Matrix4x4::Scaling(2.0f, 2.0f, 2.0f);
+    Matrix4x4 rot = Matrix4x4::RotationY(1.5708f); // 90 degrees
+    Matrix4x4 trans = Matrix4x4::Translation(10.0f, 0.0f, 5.0f);
+
+    // Compose Model Matrix: M = T * R * S
+    Matrix4x4 model = trans * rot * scale;
+
+    // Transform Local Mesh Vertex
+    Vector4 localPos(1.0f, 0.0f, 0.0f, 1.0f); // Local vertex at (1, 0, 0)
+    Vector4 worldPos = model * localPos;
+
+    std::cout << "Local Position: (" << localPos.x << ", " << localPos.y << ", " << localPos.z << ")\n";
+    std::cout << "Transformed World Position: (" 
+              << std::fixed << std::setprecision(2)
+              << worldPos.x << ", " << worldPos.y << ", " << worldPos.z << ")\n";
+
+    return 0;
+}
+\end{lstlisting}
+
+\section{Common Mistakes \& Pitfalls}
+
+\begin{commonmistake}[Reversing Matrix Multiplication Order]
+Multiplying transformation matrices in reverse order ($S \cdot R \cdot T$ instead of $T \cdot R \cdot S$) causes rotation to occur around the translated world origin rather than the object's local pivot center, flinging objects far away from their intended positions.
+\end{commonmistake}
+
+\begin{warning}[Transforming Normal Vectors with the Model Matrix]
+Normal vectors cannot be transformed directly using the standard Model Matrix $M$ if non-uniform scaling ($s_x \neq s_y \neq s_z$) is present. Non-uniform scaling destroys orthogonality. Normal vectors must be transformed using the **Inverse Transpose Matrix** $(M^{-1})^T$.
+\end{warning}
+
+\section{Debugging \& Best Practices}
+
+\begin{debugging}[Inspecting Matrix Layouts in Visual Studio / GDB]
+When sending matrices to GPU uniform buffers via \texttt{glUniformMatrix4fv}, ensure the \texttt{transpose} argument matches your memory layout:
+\begin{lstlisting}[language=C++]
+// For Column-Major Matrix4x4 class:
+glUniformMatrix4fv(location, 1, GL_FALSE, modelMatrix.m.data());
+\end{lstlisting}
+\end{debugging}
+
+\section{Performance Considerations}
+
+\begin{performance}[SIMD AVX2 4x4 Matrix Multiplication]
+On modern x86 CPU architectures, multiplying two $4 \times 4$ float matrices can be accelerated using AVX2 SIMD instructions (\texttt{\_mm256\_fmadd\_ps}), processing 8 float multiplications in a single clock cycle.
+\end{performance}
+
+\section{Summary \& Visual Takeaway}
+
+\begin{summary}[Chapter Key Takeaways]
+\begin{itemize}
+    \item Homogeneous coordinates ($w = 1$ for positions, $w = 0$ for directions) enable $4 \times 4$ matrices to represent affine translations linearly.
+    \item Composite Model matrices are constructed in Scale $\to$ Rotate $\to$ Translate order ($M = T \cdot R \cdot S$).
+    \item Surface normal vectors require transformation by the Inverse Transpose Matrix $(M^{-1})^T$.
+\end{itemize}
+\end{summary}
+
+\section{Exercises \& Projects}
+
+\begin{exercise}[Rotation Matrix Derivation]
+Derive the $4 \times 4$ rotation matrix $R_z(\theta)$ for rotation around the Z-axis using standard 2D trigonometric rotation formulas.
+\end{exercise}
+
+\begin{project}[Matrix Inverse Implementation]
+Implement the \texttt{Matrix4x4::Inverse()} member function using Cramer's Rule or Gaussian Elimination.
+\end{project}
+
+\begin{challenge}[LookAt Camera Matrix Generator]
+Build a static function \texttt{Matrix4x4::LookAt(Vector3 eye, Vector3 target, Vector3 up)} that constructs a View Transformation Matrix from camera coordinates.
+\end{challenge}
+
+\section{Further Reading}
+
+\begin{itemize}
+    \item Lengyel, E. \textit{Mathematics for 3D Game Programming and Computer Graphics, 3rd Edition} (Chapter 2: Matrices) \cite{lengyel2012mathematics}.
+    \item Akenine-Möller, T. et al. \textit{Real-Time Rendering, 4th Edition} (Chapter 4: Transforms) \cite{akeley2018real}.
+\end{itemize}

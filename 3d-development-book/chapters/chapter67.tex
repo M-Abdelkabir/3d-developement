@@ -1,0 +1,61 @@
+
+% Chapter 67: Networking Fundamentals for Games
+
+\chapter{Networking Fundamentals for Games}
+\label{chap:networking_fundamentals}
+
+\section{Introduction}
+Networking fundamentals cover latency mitigation, interpolation, and authoritative server models.
+
+\section{Learning Objectives}
+\begin{itemize}
+	\item Compare client-server and peer-to-peer architectures.
+	\item Understand latency handling and update rates.
+\end{itemize}
+
+\section{Prerequisites}
+Basic networking concepts and serialization.
+
+\section{Core Concepts (TikZ)}
+\begin{center}
+\begin{tikzpicture}[node distance=1cm,auto]
+	\node[draw,rounded corners] (client) {Client};
+	\node[draw,rounded corners,right=of client] (server) {Server};
+	\draw[<->] (client) -- (server);
+\end{tikzpicture}
+\end{center}
+
+\section{Detailed Explanation \& Real-World Code Example}
+Discuss snapshot interpolation, client prediction, and tick rates.
+
+\section{Code Walkthrough}
+Implement basic snapshot serialization and client interpolation scheme.
+
+\section{Common Mistakes / Anti-Patterns}
+\begin{itemize}
+	\item Sending full state every tick instead of deltas.
+\end{itemize}
+
+\section{Performance / Security Considerations}
+Bandwidth optimization and cheat prevention strategies.
+
+\section{Testing Strategy}
+Simulate latency and packet loss to validate robustness.
+
+\section{Summary}
+Networked games require careful design to maintain responsiveness under latency.
+
+\section{Exercises}
+\begin{enumerate}
+	\item Implement a simple snapshot interpolation system with fixed tick rates.
+\end{enumerate}
+
+\section{Mini-Project}
+Create a small authoritative server and client demonstrating prediction and reconciliation.
+
+\section{In-Depth Internals}
+Discuss serialization formats, delta encoding, and bandwidth estimation.
+
+\section{Extended Example \& Test}
+Provide a deterministic test harness to measure divergence under simulated network conditions.
+

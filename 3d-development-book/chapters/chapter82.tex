@@ -1,0 +1,61 @@
+% Chapter 82: In-Engine Debugging Tools
+
+\chapter{In-Engine Debugging Tools}
+\label{chap:in_engine_debugging}
+
+\section{Introduction}
+In-engine debugging tools — frame inspectors, shader debuggers, and profilers — accelerate diagnosis and optimization.
+
+\section{Learning Objectives}
+\begin{itemize}
+	\item Build frame inspection tools, overlays, and GPU timers.
+	\item Integrate debug data collection with minimal overhead.
+\end{itemize}
+
+\section{Prerequisites}
+Familiarity with rendering pipelines and basic profiling techniques.
+
+\section{Core Concepts (TikZ)}
+\begin{center}
+\begin{tikzpicture}[node distance=1cm,auto]
+	\node[draw,rounded corners] (engine) {Engine};
+	\node[draw,rounded corners,right=of engine] (collector) {Debug Data Collector};
+	\node[draw,rounded corners,right=of collector] (ui) {Inspector UI};
+	\draw[->] (engine) -- (collector) -- (ui);
+\end{tikzpicture}
+\end{center}
+
+\section{Detailed Explanation \& Real-World Code Example}
+Discuss GPU timers, event markers, and capturing frame state for replay.
+
+\section{Code Walkthrough}
+Show code to instrument draw calls and collect minimal state snapshots.
+
+\section{Common Mistakes / Anti-Patterns}
+\begin{itemize}
+	\item Collecting excessive data in release builds causing performance regressions.
+\end{itemize}
+
+\section{Performance / Security Considerations}
+Ensure debug hooks can be toggled at runtime and avoid leaking sensitive telemetry.
+
+\section{Testing Strategy}
+Use representative scenes and measure overhead with/without instrumentation.
+
+\section{Summary}
+Effective debugging tools provide targeted insights with minimal runtime cost.
+
+\section{Exercises}
+\begin{enumerate}
+	\item Add a GPU timer and display per-pass timings in an overlay.
+\end{enumerate}
+
+\section{Mini-Project}
+Create a frame capture tool that records draw calls and allows stepping through a frame.
+
+\section{In-Depth Internals}
+Discuss serialization of frame capture, shader replays, and symbolication of GPU markers.
+
+\section{Extended Example \& Test}
+Provide a capture and replay example along with performance overhead measurements.
+

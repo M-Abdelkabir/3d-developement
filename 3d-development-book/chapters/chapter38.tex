@@ -1,0 +1,38 @@
+% Chapter 38: Path Tracing & Monte Carlo Integration
+
+\chapter{Path Tracing \& Monte Carlo Integration}
+\label{chap:path_tracing}
+
+\section{Introduction}
+
+While rasterization uses tricks to fake lighting (Shadow Maps, SSAO, IBL), **Path Tracing** mathematically solves the full Rendering Equation by firing rays from the camera and bouncing them randomly around the scene according to physical BRDF probability density functions (PDF).
+
+This chapter explores Monte Carlo numerical integration, Russian Roulette ray termination, Cosine-Weighted Importance Sampling, and AI-accelerated Denoising (NVIDIA DLSS / Intel OIDN).
+
+\section{Learning Objectives}
+
+By completing this chapter, you will be able to:
+\begin{itemize}
+    \item Understand Monte Carlo Estimators for high-dimensional integrals.
+    \item Implement Russian Roulette to prevent infinite ray recursion depth.
+    \item Implement Importance Sampling for GGX microfacet BRDFs.
+    \item Build a progressive CPU/GPU Path Tracer.
+\end{itemize}
+
+\section{Core Concepts \& Mathematics}
+
+\begin{definition}[Monte Carlo Estimator]
+The integral of an arbitrary lighting function $f(x)$ over a domain is estimated by averaging $N$ random samples drawn from a Probability Density Function $p(x)$:
+\begin{equation}
+\int f(x) dx \approx \frac{1}{N} \sum_{i=1}^{N} \frac{f(x_i)}{p(x_i)}
+\end{equation}
+\end{definition}
+
+\section{Summary \& Takeaways}
+
+\begin{summary}[Chapter Key Takeaways]
+\begin{itemize}
+    \item Path Tracing produces photorealistic global illumination, soft shadows, and reflections naturally without special cases.
+    \item Importance Sampling accelerates convergence by shooting rays in directions where light is most likely to arrive.
+\end{itemize}
+\end{summary}

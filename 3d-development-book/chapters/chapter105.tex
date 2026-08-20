@@ -1,0 +1,60 @@
+% Chapter 105: Industry Case Study: Simulation Platform
+
+\chapter{Industry Case Study: Simulation Platform}
+\label{chap:case_study_simulation}
+
+\section{Introduction}
+This case study inspects a large-scale simulation platform: architecture, scaling, and verification strategies.
+
+\section{Learning Objectives}
+\begin{itemize}
+	\item Evaluate design choices for large simulations and distributed execution.
+\end{itemize}
+
+\section{Prerequisites}
+Familiarity with parallel computing, distributed systems, and numerical stability concerns.
+
+\section{Core Concepts (TikZ)}
+\begin{center}
+\begin{tikzpicture}[node distance=1cm,auto]
+	\node[draw,rounded corners] (nodes) {Simulation Nodes};
+	\node[draw,rounded corners,right=of nodes] (scheduler) {Scheduler};
+	\node[draw,rounded corners,right=of scheduler] (storage) {Storage/Checkpoints};
+	\draw[->] (nodes) -- (scheduler) -- (storage);
+\end{tikzpicture}
+\end{center}
+
+\section{Detailed Explanation \& Real-World Code Example}
+Discuss partitioning, load balancing, and checkpoint/restart strategies.
+
+\section{Code Walkthrough}
+Show examples of distributed timestep synchronization and state aggregation.
+
+\section{Common Mistakes / Anti-Patterns}
+\begin{itemize}
+	\item Centralizing critical paths that limit scalability and cause contention.
+\end{itemize}
+
+\section{Performance / Security Considerations}
+Consider fault tolerance, secure data handling, and reproducibility.
+
+\section{Testing Strategy}
+Use regression ensembles, reproducibility checks, and long-run stability tests.
+
+\section{Summary}
+Simulation platforms require careful balance between throughput, accuracy, and resilience.
+
+\section{Exercises}
+\begin{enumerate}
+	\item Implement a simple distributed simulation split across worker processes with periodic checkpoints.
+\end{enumerate}
+
+\section{Mini-Project}
+Create a small distributed simulation that aggregates results and verifies reproducibility.
+
+\section{In-Depth Internals}
+Discuss state sharding, synchronization barriers, and efficient checkpoint formats.
+
+\section{Extended Example \& Test}
+Provide scripts that run distributed tests and compare outputs across configurations.
+

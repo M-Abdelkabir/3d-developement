@@ -1,0 +1,60 @@
+% Chapter 99: Power & Thermal Considerations
+
+\chapter{Power \& Thermal Considerations}
+\label{chap:power_thermal}
+
+\section{Introduction}
+Power and thermal constraints shape performance envelopes on mobile and embedded platforms.
+
+\section{Learning Objectives}
+\begin{itemize}
+	\item Optimize rendering and simulation for energy efficiency and thermal limits.
+\end{itemize}
+
+\section{Prerequisites}
+Understanding of CPU/GPU power scaling, DVFS, and thermal throttling behaviors.
+
+\section{Core Concepts (TikZ)}
+\begin{center}
+\begin{tikzpicture}[node distance=1cm,auto]
+	\node[draw,rounded corners] (work) {Workload};
+	\node[draw,rounded corners,right=of work] (power) {Power Use};
+	\node[draw,rounded corners,right=of power] (thermal) {Thermal Response};
+	\draw[->] (work) -- (power) -- (thermal);
+\end{tikzpicture}
+\end{center}
+
+\section{Detailed Explanation \& Real-World Code Example}
+Discuss throttling mitigation, work smoothing, and power-aware rendering modes.
+
+\section{Code Walkthrough}
+Show adaptive quality scaling based on frame time and thermal telemetry.
+
+\section{Common Mistakes / Anti-Patterns}
+\begin{itemize}
+	\item Ignoring thermal feedback leading to sudden frame drops when throttling occurs.
+\end{itemize}
+
+\section{Performance / Security Considerations}
+Balance user experience and battery life; consider user-configurable power modes.
+
+\section{Testing Strategy}
+Run prolonged stress tests and measure power draw and thermal throttling behavior.
+
+\section{Summary}
+Designing for power and thermal constraints improves user experience on constrained devices.
+
+\section{Exercises}
+\begin{enumerate}
+	\item Implement adaptive LOD/quality switching based on simulated thermal feedback.
+\end{enumerate}
+
+\section{Mini-Project}
+Create an adaptive renderer that targets multiple power modes and logs transitions.
+
+\section{In-Depth Internals}
+Discuss platform telemetry APIs, governor strategies, and power/perf counters.
+
+\section{Extended Example \& Test}
+Provide scripts and measurement tools to profile power, temperature, and performance over time.
+

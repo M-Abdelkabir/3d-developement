@@ -1,0 +1,60 @@
+% Chapter 77: Soft Bodies & Cloth Simulation
+
+\chapter{Soft Bodies \& Cloth Simulation}
+\label{chap:soft_bodies}
+
+\section{Introduction}
+Soft bodies and cloth simulations provide realistic deformation for fabrics and soft materials using constraint solvers and physical models.
+
+\section{Learning Objectives}
+\begin{itemize}
+	\item Model cloth constraints, collision response, and soft-body dynamics.
+	\item Implement stable integrators and constraint solvers.
+\end{itemize}
+
+\section{Prerequisites}
+Familiarity with vectors, constraints, and numerical integration.
+
+\section{Core Concepts (TikZ)}
+\begin{center}
+\begin{tikzpicture}[node distance=1cm,auto]
+	\node[draw,rounded corners] (mesh) {Cloth Mesh};
+	\node[draw,rounded corners,right=of mesh] (solver) {Constraint Solver};
+	\node[draw,rounded corners,right=of solver] (collision) {Collision};
+	\draw[->] (mesh) -- (solver) -- (collision);
+\end{tikzpicture}
+\end{center}
+
+\section{Detailed Explanation \& Real-World Code Example}
+Discuss position-based dynamics (PBD), mass-spring systems, and collision handling.
+
+\section{Code Walkthrough}
+Provide a simple PBD loop with constraint projection and substepping.
+
+\section{Common Mistakes / Anti-Patterns}
+\begin{itemize}
+	\item Using large timesteps without substepping leading to explosions.
+\end{itemize}
+
+\section{Performance / Security Considerations}
+Optimize collision broadphase and use parallel constraint solving where applicable.
+
+\section{Testing Strategy}
+Visual regression tests and stress scenes with many interacting cloth pieces.
+
+\section{Summary}
+Stable cloth requires correct constraints, timestep management, and robust collision handling.
+
+\section{Exercises}
+\begin{enumerate}
+	\item Implement a basic mass-spring cloth with pinned vertices and gravity.
+\end{enumerate}
+
+\section{Mini-Project}
+Create a cloth demo with wind, collisions, and pinning options.
+
+\section{In-Depth Internals}
+Discuss continuous collision detection (CCD), friction models, and solver ordering.
+
+\section{Extended Example \& Test}
+Provide sample scenes and automated stability checks for varied timestep sizes.

@@ -1,0 +1,265 @@
+% Chapter 24: GLSL Shaders and Uniforms
+
+\chapter{GLSL Shaders and Uniforms}
+\label{chap:glsl_shaders_and_uniforms}
+
+\section{Introduction}
+
+With our VBOs securely residing in VRAM and our VAOs mapping their memory layouts (Chapter \ref{chap:vertex_array_objects}), the GPU now holds the geometric data. However, the hardware does not inherently know what to do with it. We must write custom software—**Shaders**—to instruct the GPU on how to process these vertices and color the resulting pixels.
+
+In OpenGL, shaders are written in **GLSL (OpenGL Shading Language)**, a strictly typed, C-like language featuring built-in mathematical primitives (vectors, matrices) designed explicitly for parallel execution. This chapter covers writing Vertex and Fragment shaders, linking them into a pipeline state object (Shader Program), and bridging dynamic state (like the Camera Matrix) from C++ into the GPU using Uniforms.
+
+\section{Learning Objectives}
+
+By completing this chapter, you will be able to:
+\begin{itemize}
+    \item Write a GLSL Vertex Shader that transforms local coordinates into Clip Space.
+    \item Write a GLSL Fragment Shader that calculates basic pixel colors.
+    \item Understand the exact mechanism of passing \texttt{out} variables from the VS to \texttt{in} variables on the FS.
+    \item Implement a C++17 \texttt{Shader} class to compile, link, and debug GLSL source code at runtime.
+    \item Send global constants (like Model-View-Projection matrices) to the GPU using Uniforms.
+\end{itemize}
+
+\section{Prerequisites}
+
+You should understand the rasterization pipeline from Chapter \ref{chap:the_graphics_pipeline_and_rasterization} and the Model-View-Projection (MVP) matrix algebra from Chapter \ref{chap:projections_and_coordinate_spaces}.
+
+\section{Why This Topic Matters}
+
+Shaders define the entire visual identity of a 3D application. Whether you are rendering flat-shaded low-poly terrain, a photorealistic PBR sports car, or a cel-shaded anime character, the fundamental difference is entirely dictated by the GLSL code executing in the Fragment Shader. Mastering GLSL is the core of modern technical art and graphics engineering.
+
+\section{Visual Intuition}
+
+The flow of data from C++ into the GPU Shader Program is illustrated below:
+
+\begin{center}
+\begin{tikzpicture}[scale=1.1]
+
+% C++ CPU Application
+\draw[thick, primaryblue, fill=codebg] (0, 0) rectangle (3, 5);
+\node[above, primaryblue, font=\bfseries] at (1.5, 5) {C++ Application};
+
+\draw[thick, boxpurple, fill=boxpurple!20] (0.5, 3.5) rectangle (2.5, 4.5);
+\node[font=\small\bfseries, align=center] at (1.5, 4.0) {VAO/VBO\\(Attributes)};
+
+\draw[thick, secondaryteal, fill=secondaryteal!20] (0.5, 1.5) rectangle (2.5, 2.5);
+\node[font=\small\bfseries, align=center] at (1.5, 2.0) {Camera MVP\\(Uniforms)};
+
+% GPU Shader Program
+\draw[thick, accentorange, fill=accentorange!10, rounded corners] (5, 0) rectangle (9, 5);
+\node[above, accentorange, font=\bfseries] at (7.0, 5) {GPU Shader Program};
+
+% Vertex Shader
+\draw[thick, accentorange, fill=accentorange!30] (5.5, 3) rectangle (8.5, 4.5);
+\node[font=\small\bfseries, align=center] at (7.0, 4.1) {Vertex Shader};
+\node[font=\tiny] at (7.0, 3.7) {\texttt{in vec3 aPos;}};
+\node[font=\tiny] at (7.0, 3.3) {\texttt{out vec2 vUV;}};
+
+% Fragment Shader
+\draw[thick, boxgreen, fill=boxgreen!30] (5.5, 0.5) rectangle (8.5, 2);
+\node[font=\small\bfseries, align=center] at (7.0, 1.6) {Fragment Shader};
+\node[font=\tiny] at (7.0, 1.2) {\texttt{in vec2 vUV;}};
+\node[font=\tiny] at (7.0, 0.8) {\texttt{out vec4 FragColor;}};
+
+% Connections
+\draw[-Stealth, ultra thick, boxpurple] (2.5, 4.0) -- (5.5, 4.0) node[midway, above, font=\tiny\bfseries]{Per-Vertex};
+\draw[-Stealth, ultra thick, dashed, secondaryteal] (2.5, 2.0) -- (5.5, 3.7) node[midway, below, font=\tiny\bfseries]{Per-Frame (Global)};
+
+% VS to FS link
+\draw[-Stealth, ultra thick] (7.0, 3.0) -- (7.0, 2.0) node[midway, right, font=\tiny\bfseries]{Interpolation};
+
+\end{tikzpicture}
+\end{center}
+
+\section{Core Concepts}
+
+\begin{definition}[Attributes (in variables)]
+Data that changes **per-vertex**. In the Vertex Shader, we define inputs using \texttt{layout(location = X) in vec3 aPos;}. This location directly maps to the \texttt{glVertexAttribPointer} index configured in our VAO.
+\end{definition}
+
+\begin{definition}[Uniforms]
+Data that remains **constant** for an entire draw call (per-frame or per-mesh). Examples include the Camera View-Projection Matrix, the elapsed time, or a material's base color. Uniforms are accessible globally across all shader stages (Vertex and Fragment).
+\end{definition}
+
+\begin{definition}[Varyings (in/out linking)]
+To pass data from the Vertex Shader to the Fragment Shader, you declare an \texttt{out} variable in the VS (e.g., \texttt{out vec2 vUV;}) and an identical \texttt{in} variable in the FS (\texttt{in vec2 vUV;}). The rasterizer hardware automatically intercepts this data, interpolates it across the triangle using Barycentric coordinates, and feeds the smooth result into the Fragment Shader.
+\end{definition}
+
+\section{Detailed Technical Explanation}
+
+\subsection{Basic Shader Source Code}
+
+Below is a standard GLSL 4.60 Shader pair demonstrating the MVP matrix multiplication.
+
+\textbf{Vertex Shader (\texttt{basic.vert}):}
+\begin{lstlisting}[language=C++]
+#version 460 core
+
+layout(location = 0) in vec3 aPos;
+layout(location = 1) in vec3 aNormal;
+layout(location = 2) in vec2 aUV;
+
+// Uniforms (Global state)
+uniform mat4 uModel;
+uniform mat4 uView;
+uniform mat4 uProjection;
+
+// Pass data to Fragment Shader
+out vec3 vNormal;
+out vec2 vUV;
+
+void main() {
+    vNormal = aNormal;
+    vUV = aUV;
+    
+    // Matrix multiplication is right-to-left
+    gl_Position = uProjection * uView * uModel * vec4(aPos, 1.0);
+}
+\end{lstlisting}
+
+\textbf{Fragment Shader (\texttt{basic.frag}):}
+\begin{lstlisting}[language=C++]
+#version 460 core
+
+in vec3 vNormal;
+in vec2 vUV;
+
+out vec4 FragColor; // The final pixel color
+
+void main() {
+    // Basic visualization: Output the UV coordinates as Red/Green color
+    FragColor = vec4(vUV.x, vUV.y, 0.0, 1.0);
+}
+\end{lstlisting}
+
+\section{Complete Code Implementation}
+
+\begin{lstlisting}[language=C++, caption={Complete C++17 Shader Program Wrapper}, label={lst:cpp_shader}]
+#include <glad/glad.h>
+#include <iostream>
+#include <string>
+#include <vector>
+
+class Shader {
+private:
+    GLuint programID;
+
+    // Helper to check compilation errors
+    void CheckCompileErrors(GLuint shader, const std::string& type) const {
+        GLint success;
+        GLchar infoLog[1024];
+        if (type != "PROGRAM") {
+            glGetShaderiv(shader, GL_COMPILE_STATUS, &success);
+            if (!success) {
+                glGetShaderInfoLog(shader, 1024, NULL, infoLog);
+                std::cerr << "ERROR::SHADER_COMPILATION_ERROR of type: " << type << "\n" << infoLog << "\n";
+            }
+        } else {
+            glGetProgramiv(shader, GL_LINK_STATUS, &success);
+            if (!success) {
+                glGetProgramInfoLog(shader, 1024, NULL, infoLog);
+                std::cerr << "ERROR::PROGRAM_LINKING_ERROR\n" << infoLog << "\n";
+            }
+        }
+    }
+
+public:
+    // Compiles and links shaders from raw string source code
+    Shader(const char* vertexCode, const char* fragmentCode) {
+        GLuint vertex, fragment;
+        
+        // Compile Vertex Shader
+        vertex = glCreateShader(GL_VERTEX_SHADER);
+        glShaderSource(vertex, 1, &vertexCode, NULL);
+        glCompileShader(vertex);
+        CheckCompileErrors(vertex, "VERTEX");
+        
+        // Compile Fragment Shader
+        fragment = glCreateShader(GL_FRAGMENT_SHADER);
+        glShaderSource(fragment, 1, &fragmentCode, NULL);
+        glCompileShader(fragment);
+        CheckCompileErrors(fragment, "FRAGMENT");
+        
+        // Link into Program
+        programID = glCreateProgram();
+        glAttachShader(programID, vertex);
+        glAttachShader(programID, fragment);
+        glLinkProgram(programID);
+        CheckCompileErrors(programID, "PROGRAM");
+        
+        // Shaders are linked, we no longer need the raw objects
+        glDeleteShader(vertex);
+        glDeleteShader(fragment);
+    }
+
+    ~Shader() {
+        glDeleteProgram(programID);
+    }
+
+    void Bind() const {
+        glUseProgram(programID);
+    }
+
+    // Uniform Utility Functions
+    void SetMat4(const std::string& name, const float* matrixPtr) const {
+        // Query the location of the uniform by name
+        GLint location = glGetUniformLocation(programID, name.c_str());
+        // Upload the 4x4 matrix (GL_FALSE indicates we do NOT transpose)
+        glUniformMatrix4fv(location, 1, GL_FALSE, matrixPtr);
+    }
+    
+    void SetFloat(const std::string& name, float value) const {
+        glUniform1f(glGetUniformLocation(programID, name.c_str()), value);
+    }
+};
+\end{lstlisting}
+
+\section{Common Mistakes \& Pitfalls}
+
+\begin{commonmistake}[Matrix Multiplication Order]
+In GLSL, matrices are multiplied mathematically from Right to Left. If you type \texttt{gl\_Position = uModel * uView * uProjection * vec4(aPos, 1.0);}, the vertex is projected *first*, and then rotated in clip space *last*. The geometry will instantly explode into chaos. Always multiply in $P \cdot V \cdot M$ order.
+\end{commonmistake}
+
+\begin{warning}[Mismatched Varying Layouts]
+If the Vertex Shader defines \texttt{out vec2 UV\_Coord;} but the Fragment Shader expects \texttt{in vec2 uvCoord;}, the shader program will fail to link. The names and types of \texttt{in} and \texttt{out} variables crossing the pipeline boundary must match exactly, case-sensitive.
+\end{warning}
+
+\section{Debugging \& Best Practices}
+
+\begin{debugging}[Caching Uniform Locations]
+In the \texttt{Shader::SetMat4} function above, we call \texttt{glGetUniformLocation} every time. This function forces the GPU driver to perform an expensive string-hash lookup. In a production engine, query all uniform locations *once* during initialization and store them in a C++ \texttt{std::unordered\_map<std::string, GLint>} cache.
+\end{debugging}
+
+\section{Performance Considerations}
+
+\begin{performance}[Warp Divergence (Branching)]
+GPUs execute Fragment Shaders in groups of 32 or 64 threads simultaneously (a Warp or Wavefront). If you write an \texttt{if / else} statement in GLSL, and half the pixels in a Warp evaluate to true while the other half evaluate to false, the GPU must execute *both* branches sequentially and mask out the inactive pixels. Avoid excessive branching in shaders whenever mathematically possible; prefer functions like \texttt{mix()} or \texttt{step()}.
+\end{performance}
+
+\section{Summary \& Visual Takeaway}
+
+\begin{summary}[Chapter Key Takeaways]
+\begin{itemize}
+    \item Shaders are loaded as strings, compiled dynamically at runtime, and linked into a Program Object.
+    \item Attributes (\texttt{in} variables) pass per-vertex data from the VAO to the Vertex Shader.
+    \item Varyings pass interpolated data from the Vertex Shader to the Fragment Shader.
+    \item Uniforms bridge global C++ data (like transformation matrices) into the GPU shader memory.
+\end{itemize}
+\end{summary}
+
+\section{Exercises \& Projects}
+
+\begin{exercise}[Time-Based Animation]
+Add a \texttt{uniform float uTime;} to the Vertex Shader. Modify the \texttt{gl\_Position} Y-axis calculation using \texttt{sin(aPos.x + uTime)} to make the geometry ripple like a flag waving in the wind.
+\end{exercise}
+
+\begin{project}[Hot-Reloading Shader System]
+Modify the \texttt{Shader} class constructor to accept file paths instead of raw strings. Implement a function \texttt{Reload()} that re-reads the files from disk and recompiles the shader. This allows you to edit GLSL code and see the visual results instantly without closing and recompiling the C++ application.
+\end{project}
+
+\section{Further Reading}
+
+\begin{itemize}
+    \item Rost, R. \textit{OpenGL Shading Language, 3rd Edition}. Addison-Wesley, 2009.
+    \item de Vries, J. \textit{LearnOpenGL} (Section: Shaders) \cite{learnopengl}.
+\end{itemize}

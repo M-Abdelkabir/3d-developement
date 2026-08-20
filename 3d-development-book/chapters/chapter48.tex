@@ -1,0 +1,30 @@
+% Chapter 48: Engine Optimization, Profiling, and Packaging
+
+\chapter{Engine Optimization, Profiling, and Packaging}
+\label{chap:engine_optimization}
+
+\section{Introduction}
+
+The final chapter of the Masterclass covers taking a working engine and optimizing it for commercial deployment. 
+
+We master CPU profiling tools (Tracy Profiler, RenderDoc, NVIDIA Nsight), analyze VRAM memory allocation fragmentation, eliminate micro-stutters, and package the final C++ engine into standalone executables across Windows, Linux, macOS, and WebAssembly targets.
+
+\section{Learning Objectives}
+
+By completing this chapter, you will be able to:
+\begin{itemize}
+    \item Profile CPU frame spikes using Tracy instrumented zones.
+    \item Capture and inspect GPU frames using RenderDoc to identify state change overhead.
+    \item Replace default OS dynamic memory allocations with Custom Pool Allocators.
+    \item Package binaries, asset pak archives, and dependencies into installer packages.
+\end{itemize}
+
+\section{Summary \& Takeaways}
+
+\begin{summary}[Chapter Key Takeaways]
+\begin{itemize}
+    \item Optimization begins with measurement: Never guess performance bottlenecks without profiling.
+    \item Custom memory pool allocators eliminate heap fragmentation and dynamic allocation stalls during gameplay.
+    \item Congratulations! You have completed the 3D Development Masterclass.
+\end{itemize}
+\end{summary}

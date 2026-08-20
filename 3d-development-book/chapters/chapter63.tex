@@ -1,0 +1,61 @@
+
+% Chapter 63: Command Submission & Sync
+
+\chapter{Command Submission \& Sync}
+\label{chap:command_submission}
+
+\section{Introduction}
+Command submission and synchronization are central to correctness and performance in modern graphics engines.
+
+\section{Learning Objectives}
+\begin{itemize}
+	\item Understand fences, semaphores, and command buffer lifetimes.
+\end{itemize}
+
+\section{Prerequisites}
+Experience with GPU command queues and basic multi-threaded programming.
+
+\section{Core Concepts (TikZ)}
+\begin{center}
+\begin{tikzpicture}[node distance=1cm,auto]
+	\node[draw,rounded corners] (cpu) {CPU Submit};
+	\node[draw,rounded corners,right=of cpu] (queue) {GPU Queue};
+	\node[draw,rounded corners,right=of queue] (sync) {Fence / Semaphore};
+	\draw[->] (cpu) -- (queue) -- (sync);
+\end{tikzpicture}
+\end{center}
+
+\section{Detailed Explanation \& Real-World Code Example}
+Discuss command buffer pooling, recycling, and synchronization primitives.
+
+\section{Code Walkthrough}
+Show example of submitting multiple command buffers with synchronization.
+
+\section{Common Mistakes / Anti-Patterns}
+\begin{itemize}
+	\item Over-synchronizing leading to GPU stalls.
+\end{itemize}
+
+\section{Performance / Security Considerations}
+Balance CPU/GPU parallelism while maintaining frame-to-frame correctness.
+
+\section{Testing Strategy}
+Use stress tests that submit many command buffers and detect stalls or leaks.
+
+\section{Summary}
+Efficient command submission patterns maximize GPU utilization.
+
+\section{Exercises}
+\begin{enumerate}
+	\item Implement a command buffer ring and test under load.
+\end{enumerate}
+
+\section{Mini-Project}
+Create a multi-threaded renderer that builds command buffers on worker threads and submits them safely.
+
+\section{In-Depth Internals}
+Discuss queue priorities and device-specific sync semantics.
+
+\section{Extended Example \& Test}
+Provide a stress harness that detects GPU starvation and reports timings.
+

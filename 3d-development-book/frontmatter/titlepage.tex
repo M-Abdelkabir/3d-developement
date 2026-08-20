@@ -1,0 +1,197 @@
+% ==== Color Palette ====
+\definecolor{titlebg}{RGB}{8,10,16}
+\definecolor{titlebgsoft}{RGB}{16,20,30}
+\definecolor{titleblue}{RGB}{56,142,255}
+\definecolor{titleteal}{RGB}{0,224,196}
+\definecolor{titleorange}{RGB}{255,138,61}
+\definecolor{titlegrid}{RGB}{40,70,90}
+\definecolor{titlegray}{RGB}{190,200,212}
+
+\begin{titlepage}
+\thispagestyle{empty}
+\newgeometry{margin=0pt}
+% Local coordinate frame: (0,0) = bottom-left of a 21 cm by 29.7 cm design.
+% The x/y scaling fits the design to the book's letter-paper page.
+\begin{tikzpicture}[remember picture, overlay, shift={(current page.south west)}, x=1.028cm, y=0.941cm]
+
+    % ============ BASE BACKGROUND ============
+    \shade[inner color=titlebgsoft, outer color=titlebg]
+        (10.5,29.7) circle (26cm);
+    \fill[titlebg] (0,0) rectangle (21,29.7); % safety base
+    \shade[inner color=titlebgsoft, outer color=titlebg]
+        (10.5,29.7) circle (26cm);
+
+    % ============ PERSPECTIVE FLOOR GRID ============
+    \begin{scope}
+        \def\VPx{11.5}\def\VPy{20.0}
+        % radiating rails
+        \foreach \i in {-6,-5,...,6}{
+            \pgfmathsetmacro{\bx}{10.5+\i*2.0}
+            \draw[titlegrid, opacity=0.45, line width=0.35pt]
+                (\VPx,\VPy) -- (\bx,7);
+        }
+        % depth rungs
+        \foreach \t in {0.12,0.24,0.36,0.5,0.66,0.84}{
+            \pgfmathsetmacro{\lx}{\VPx+\t*(10.5-6.0*2.0-\VPx)}
+            \pgfmathsetmacro{\rx}{\VPx+\t*(10.5+6.0*2.0-\VPx)}
+            \pgfmathsetmacro{\yy}{\VPy+\t*(7-\VPy)}
+            \pgfmathsetmacro{\op}{0.5*(1-\t)+0.05}
+            \draw[titlegrid, opacity=\op, line width=0.35pt] (\lx,\yy) -- (\rx,\yy);
+        }
+    \end{scope}
+
+    % soft glow behind vanishing point
+    \shade[inner color=titleblue!25, outer color=titlebgsoft, opacity=0.5]
+        (11.5,20.0) circle (5.5cm);
+
+    % ============ ATMOSPHERIC PARTICLES ============
+    % faint field across the whole canvas
+    \foreach \p in {1,...,22}{
+        \pgfmathsetmacro{\px}{rnd*21}
+        \pgfmathsetmacro{\py}{7+rnd*22.5}
+        \pgfmathsetmacro{\ps}{0.3+rnd*0.6}
+        \pgfmathsetmacro{\po}{0.08+rnd*0.12}
+        \fill[titleteal, opacity=\po] (\px,\py) circle (\ps pt);
+    }
+    % brighter cluster confined to the art region around the wireframe
+    \foreach \p in {1,...,16}{
+        \pgfmathsetmacro{\px}{12.5+rnd*7.5}
+        \pgfmathsetmacro{\py}{17.5+rnd*10}
+        \pgfmathsetmacro{\ps}{0.5+rnd*1.1}
+        \pgfmathsetmacro{\po}{0.2+rnd*0.4}
+        \fill[titleblue, opacity=\po] (\px,\py) circle (\ps pt);
+    }
+
+    % ============ TOP HUD ROW ============
+    \node[anchor=north west, text=titleteal, font=\ttfamily\small]
+        at (1.8,28.4) {// realtime\_render\_engine.viewport};
+
+    \node[anchor=north east, draw=titleblue, fill=titlebgsoft, text=white,
+          font=\ttfamily\footnotesize, rounded corners=2pt, inner sep=4pt]
+        at (19.2,28.4) {BLENDER \textbullet\ WEBGPU \textbullet\ R3F};
+
+    % coordinate gizmo
+    \begin{scope}[shift={(19.3,26.7)}]
+        \draw[-{Latex[length=2mm]}, red, line width=1pt] (0,0) -- (0.7,0);
+        \node[red, font=\tiny] at (0.9,0) {X};
+        \draw[-{Latex[length=2mm]}, green!60!black, line width=1pt] (0,0) -- (-0.45,0.55);
+        \node[green!50!black, font=\tiny] at (-0.65,0.7) {Y};
+        \draw[-{Latex[length=2mm]}, titleblue, line width=1pt] (0,0) -- (0,0.75);
+        \node[titleblue, font=\tiny] at (0,0.95) {Z};
+        \fill[white] (0,0) circle (0.5pt);
+    \end{scope}
+
+    % ============ WIREFRAME POLYHEDRON CENTERPIECE ============
+    \begin{scope}[shift={(16.3,21.3)}]
+        \def\R{2.5}
+        % vertices
+        \coordinate (top) at (0,\R*1.15);
+        \coordinate (bot) at (0,-\R*1.15);
+        \coordinate (u1) at (-\R*0.8,\R*0.4);
+        \coordinate (u2) at (\R*0.85,\R*0.55);
+        \coordinate (u3) at (\R*0.15,\R*0.15);
+        \coordinate (l1) at (-\R*0.75,-\R*0.35);
+        \coordinate (l2) at (\R*0.8,-\R*0.5);
+        \coordinate (l3) at (\R*0.05,-\R*0.1);
+
+        \draw[titleteal, line width=0.6pt, opacity=0.9] (top) -- (u1);
+        \draw[titleblue, line width=0.6pt, opacity=0.9] (top) -- (u2);
+        \draw[titleteal, line width=0.6pt, opacity=0.9] (top) -- (u3);
+        \draw[titleorange, line width=0.7pt] (u1) -- (u3);
+        \draw[titleblue, line width=0.6pt, opacity=0.9] (u3) -- (u2);
+        \draw[titleteal, line width=0.6pt, opacity=0.7] (u1) -- (l1);
+        \draw[titleblue, line width=0.6pt, opacity=0.7] (u2) -- (l2);
+        \draw[titleorange, line width=0.7pt] (u3) -- (l3);
+        \draw[titleteal, line width=0.6pt, opacity=0.7] (u1) -- (l3);
+        \draw[titleblue, line width=0.6pt, opacity=0.7] (u2) -- (l3);
+        \draw[titleteal, line width=0.6pt, opacity=0.9] (l1) -- (l3);
+        \draw[titleblue, line width=0.6pt, opacity=0.9] (l3) -- (l2);
+        \draw[titleteal, line width=0.6pt, opacity=0.9] (bot) -- (l1);
+        \draw[titleblue, line width=0.6pt, opacity=0.9] (bot) -- (l2);
+        \draw[titleorange, line width=0.7pt] (bot) -- (l3);
+
+        \foreach \v in {top,bot,u1,u2,u3,l1,l2,l3}{
+            \fill[titleteal, opacity=0.35] (\v) circle (3.2pt);
+            \fill[white] (\v) circle (1.3pt);
+        }
+    \end{scope}
+
+    % ============ TITLE (extruded 3D-style text) ============
+    \begin{scope}[shift={(1.8,26.0)}]
+        \foreach \i in {6,5,...,1}{
+            \pgfmathsetmacro{\off}{\i*0.028}
+            \pgfmathsetmacro{\pct}{100-\i*13}
+            \node[anchor=north west, text=titleblue!\pct!titlebg, font=\fontsize{40}{40}\selectfont\bfseries]
+                at (\off,-\off) {3D DEVELOPMENT};
+        }
+        \node[anchor=north west, text=white, font=\fontsize{40}{40}\selectfont\bfseries]
+            at (0,0) {3D DEVELOPMENT};
+    \end{scope}
+
+    \begin{scope}[shift={(1.8,22.6)}]
+        \foreach \i in {6,5,...,1}{
+            \pgfmathsetmacro{\off}{\i*0.030}
+            \pgfmathsetmacro{\pct}{100-\i*13}
+            \node[anchor=north west, text=titleteal!\pct!titlebg, font=\fontsize{46}{46}\selectfont\bfseries]
+                at (\off,-\off) {MASTERCLASS};
+        }
+        \node[anchor=north west, text=titleteal, font=\fontsize{46}{46}\selectfont\bfseries]
+            at (0,0) {MASTERCLASS};
+    \end{scope}
+
+    % glowing divider
+    \draw[titleblue, line width=2pt, opacity=0.9] (1.8,18.4) -- (19.2,18.4);
+    \draw[titleblue, line width=6pt, opacity=0.15] (1.8,18.4) -- (19.2,18.4);
+
+    % subtitle
+    \node[anchor=north west, text=titlegray, font=\large, align=left]
+        at (1.8,17.7) {\parbox{17.4cm}{%
+            From Mathematics and Blender to Rendering, Physics, Game Engines,
+            React Three Fiber, WebGPU, AI and Professional 3D Applications
+        }};
+
+    % ============ MID SECTION ============
+    \node[anchor=north west, text=white, align=left]
+        at (1.8,13.6) {\parbox{17.4cm}{%
+            \Large\itshape A Comprehensive University-Level Textbook
+        }};
+
+    \node[anchor=north west, text=titlegray, align=left]
+        at (1.8,11.6) {\parbox{17.4cm}{%
+            \large\textbf{\color{titleteal}Academic Press \& Computer Graphics Engineering Series}
+        }};
+
+    \node[anchor=north west, text=white, align=left]
+        at (1.8,9.9) {\parbox{17.4cm}{%
+            \large\textbf{Academic Computer Graphics Series}\\[0.15cm]
+            {\small\ttfamily\color{titleorange} author:} Dr. Moussaif Abdelkabir\\
+            {\small\ttfamily\color{titleorange} team:} NeonByte\\
+            {\small\ttfamily\color{titleorange} ISBN:} 978-1-23456-789-0\\
+            {\small\ttfamily\color{titleorange} edition:} 1st Edition (2026)
+        }};
+
+    % ============ BOTTOM BAR ============
+    \fill[titlebgsoft, opacity=0.85] (0,0) rectangle (21,6.8);
+    \draw[titleblue, line width=1pt, opacity=0.6] (0,6.8) -- (21,6.8);
+
+    \node[anchor=north west, text=titlegray, font=\small, align=left]
+        at (1.8,6.0) {\parbox{17.4cm}{%
+            \textbf{\color{white}Includes:} Complete Code \textbullet\ Rendering
+            Pipelines \textbullet\ Shader Labs \textbullet\ Capstone Engine Project\\[0.2cm]
+            \textbf{\color{white}Coverage:} Linear Algebra for 3D \textbullet\
+            Blender \textbullet\ OpenGL/WebGPU \textbullet\ Physics Engines
+            \textbullet\ React Three Fiber \textbullet\ AI-Assisted 3D
+        }};
+
+    \node[anchor=north west, text=titleorange, font=\ttfamily\small]
+        at (1.8,2.0) {Updated: \today};
+
+    % ============ HUD CORNER BRACKETS (drawn last, always crisp) ============
+    \foreach \cx/\cy/\dx/\dy in {1.0/28.7/1/-1, 20.0/28.7/-1/-1, 1.0/1.0/1/1, 20.0/1.0/-1/1}{
+        \draw[titleblue, line width=1.1pt]
+            (\cx,\cy) -- (\cx+\dx*0.9,\cy) (\cx,\cy) -- (\cx,\cy+\dy*0.9);
+    }
+
+\end{tikzpicture}
+\restoregeometry
+\end{titlepage}

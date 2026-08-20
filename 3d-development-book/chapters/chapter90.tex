@@ -1,0 +1,60 @@
+% Chapter 90: Behavior Trees & Decision Making
+
+\chapter{Behavior Trees \& Decision Making}
+\label{chap:behavior_trees}
+
+\section{Introduction}
+Behavior trees and utility-based systems provide structured decision-making for game agents.
+
+\section{Learning Objectives}
+\begin{itemize}
+	\item Implement behavior trees, blackboard patterns, and utility scoring.
+\end{itemize}
+
+\section{Prerequisites}
+Basic understanding of finite-state machines and event-driven programming.
+
+\section{Core Concepts (TikZ)}
+\begin{center}
+\begin{tikzpicture}[node distance=1cm,auto]
+	\node[draw,rounded corners] (tree) {Behavior Tree};
+	\node[draw,rounded corners,right=of tree] (blackboard) {Blackboard};
+	\node[draw,rounded corners,right=of blackboard] (act) {Action System};
+	\draw[->] (tree) -- (blackboard) -- (act);
+\end{tikzpicture}
+\end{center}
+
+\section{Detailed Explanation \& Real-World Code Example}
+Discuss decorators, selectors, and sequence nodes, plus utility-based alternatives.
+
+\section{Code Walkthrough}
+Show a simple behavior tree evaluator and blackboard integration.
+
+\section{Common Mistakes / Anti-Patterns}
+\begin{itemize}
+	\item Overcomplicating trees; prefer modular, testable leaf behaviors.
+\end{itemize}
+
+\section{Performance / Security Considerations}
+Profile tick costs and ensure action cancellation is safe.
+
+\section{Testing Strategy}
+Unit test leaf behaviors and simulate complex scenarios for regressions.
+
+\section{Summary}
+Behavior trees offer readable and maintainable decision logic when used appropriately.
+
+\section{Exercises}
+\begin{enumerate}
+	\item Implement a behavior tree with common node types and test guard conditions.
+\end{enumerate}
+
+\section{Mini-Project}
+Create an agent with layered behaviors using a blackboard and demonstrate debugging overlays.
+
+\section{In-Depth Internals}
+Discuss tick scheduling, priority inversion, and reactive vs deliberative approaches.
+
+\section{Extended Example \& Test}
+Provide a suite of behavior scenarios and automated regressions for decision outcomes.
+

@@ -1,0 +1,142 @@
+% Chapter 29: Shadow Mapping
+
+\chapter{Shadow Mapping}
+\label{chap:shadow_mapping}
+
+\section{Introduction}
+
+Lighting algorithms dictate how bright an object is when light hits it, but equally important is knowing when light **cannot** reach an object because another surface is blocking it. Shadowing is the single most critical visual cue humans use to judge 3D spatial depth and contact between objects.
+
+In real-time graphics, the dominant technique for rendering shadows is **Shadow Mapping**. First introduced by Lance Williams in 1978, shadow mapping works by rendering the scene from the perspective of the light source into a specialized depth buffer (a Shadow Map), then sampling that depth buffer during the main camera render pass to determine pixel occlusion.
+
+\section{Learning Objectives}
+
+By completing this chapter, you will be able to:
+\begin{itemize}
+    \item Understand the 2-pass Shadow Mapping algorithm.
+    \item Construct Light Orthographic and Perspective Projection Matrices.
+    \item Identify and eliminate Shadow Acne using Dynamic Depth Bias.
+    \item Eliminate Peter Panning by adjusting rendering culling modes.
+    \item Implement Percentage-Closer Filtering (PCF) to render smooth, soft shadow edges.
+\end{itemize}
+
+\section{Prerequisites}
+
+You should understand Projections and Frustums from Chapter \ref{chap:projections_and_coordinate_spaces} and Framebuffers from Chapter \ref{chap:textures_and_framebuffers}.
+
+\section{Why This Topic Matters}
+
+Without shadows, objects appear to float unnaturally in mid-air above the ground, making distance estimation impossible for players. Shadow mapping is a fundamental requirement for any 3D game engine.
+
+\section{Visual Intuition}
+
+The 2-pass Shadow Mapping pipeline is illustrated below:
+
+\begin{center}
+\begin{tikzpicture}[scale=1.1]
+
+% Pass 1: Render from Light
+\draw[thick, primaryblue, fill=codebg] (0, 2) rectangle (3.5, 4.5);
+\node[above, primaryblue, font=\bfseries] at (1.75, 4.5) {Pass 1: Render Depth};
+\node[font=\tiny, align=center] at (1.75, 3.25) {Camera at Light Position\\Outputs to Shadow Map FBO\\(Z-Buffer Only)};
+
+% Arrow to Pass 2
+\draw[-Stealth, ultra thick, accentorange] (3.6, 3.25) -- (5.4, 3.25) node[midway, above, font=\tiny\bfseries]{Depth Texture};
+
+% Pass 2: Main Camera
+\draw[thick, secondaryteal, fill=secondaryteal!10] (5.5, 2) rectangle (9.0, 4.5);
+\node[above, secondaryteal, font=\bfseries] at (7.25, 4.5) {Pass 2: Main Camera};
+\node[font=\tiny, align=center] at (7.25, 3.25) {Render Scene to Screen\\Compare Pixel Depth vs\\Shadow Map Depth};
+
+\end{tikzpicture}
+\end{center}
+
+\section{Core Concepts}
+
+\begin{definition}[Shadow Map (2-Pass Algorithm)]
+1. **Pass 1:** Bind a custom FBO with a Depth Texture attached. Render the scene using the light's position and orientation as the camera ($V_{\text{light}}$ and $P_{\text{light}}$). The resulting depth texture stores the distance from the light to the closest surface for every ray.
+2. **Pass 2:** Render the scene from the actual player's camera. For each fragment, transform its world position into the Light's Clip Space. Compare the fragment's current distance to the light against the distance stored in the Shadow Map. If current distance $>$ shadow map distance, the fragment is in shadow!
+\end{definition}
+
+\begin{definition}[Shadow Acne \& Depth Bias]
+Because a shadow map texture has finite pixel resolution, multiple screen fragments map to the exact same shadow map texel. Due to precision limits, fragments on flat surfaces accidentally test as being slightly "behind" themselves, creating ugly black Moiré zebra stripes called **Shadow Acne**. We fix this by adding a small mathematical offset called a **Depth Bias**.
+\end{definition}
+
+\begin{definition}[Peter Panning]
+If the depth bias is set too large, the shadow is pushed so far away from the object that the shadow visibly detaches from the feet of characters, making them look like they are floating like Peter Pan.
+\end{definition}
+
+\section{Complete Code Implementation}
+
+\begin{lstlisting}[language=C++, caption={GLSL Shadow Map Sampling with PCF Filtering}, label={lst:glsl_shadow_pcf}]
+#version 460 core
+
+in vec4 vFragPosLightSpace; // Position transformed by uLightProjection * uLightView
+in vec3 vNormal;
+
+out vec4 FragColor;
+
+uniform sampler2D shadowMap;
+uniform vec3 uLightDir;
+
+float CalculateShadow(vec4 fragPosLightSpace, vec3 normal) {
+    // 1. Perform Perspective Divide to convert to Normalized Device Coordinates (-1 to 1)
+    vec3 projCoords = fragPosLightSpace.xyz / fragPosLightSpace.w;
+    
+    // 2. Transform NDC to [0,1] range for texture sampling
+    projCoords = projCoords * 0.5 + 0.5;
+    
+    // If fragment is outside the light frustum, do not shadow
+    if(projCoords.z > 1.0) return 0.0;
+    
+    // 3. Calculate dynamic depth bias based on surface angle
+    vec3 lightDir = normalize(-uLightDir);
+    float bias = max(0.05 * (1.0 - dot(normal, lightDir)), 0.005);
+    
+    // 4. Percentage-Closer Filtering (PCF): Sample 3x3 grid around pixel for soft shadows
+    float shadow = 0.0;
+    vec2 texelSize = 1.0 / textureSize(shadowMap, 0);
+    float currentDepth = projCoords.z;
+    
+    for(int x = -1; x <= 1; ++x) {
+        for(int y = -1; y <= 1; ++y) {
+            float pcfDepth = texture(shadowMap, projCoords.xy + vec2(x, y) * texelSize).r; 
+            shadow += (currentDepth - bias > pcfDepth) ? 1.0 : 0.0;        
+        }    
+    }
+    shadow /= 9.0; // Average the 9 samples
+    
+    return shadow;
+}
+
+void main() {
+    vec3 N = normalize(vNormal);
+    float shadow = CalculateShadow(vFragPosLightSpace, N);
+    
+    // Combine lighting: (1.0 - shadow) multiplies diffuse and specular, ambient remains
+    vec3 color = vec3(1.0 - shadow * 0.8); 
+    FragColor = vec4(color, 1.0);
+}
+\end{lstlisting}
+
+\section{Summary \& Key Takeaways}
+
+\begin{summary}[Chapter Key Takeaways]
+\begin{itemize}
+    \item Shadow mapping is a 2-pass algorithm: Pass 1 renders light depth; Pass 2 compares depth to test for occlusion.
+    \item Shadow Acne is solved via Dynamic Slope-Scaled Depth Bias.
+    \item Peter Panning happens when the depth bias is too high, detaching shadows from objects.
+    \item Percentage-Closer Filtering (PCF) blurs shadow edges by sampling surrounding depth texels.
+\end{itemize}
+\end{summary}
+
+\section{Exercises \& Further Reading}
+
+\begin{exercise}[Cascaded Shadow Maps (CSM)]
+Research Cascaded Shadow Maps. For vast outdoor environments, why does a single shadow map fail for distant terrain? How does CSM split the camera frustum into multiple depth zones?
+\end{exercise}
+
+\begin{itemize}
+    \item Williams, L. "Casting curved shadows on curved surfaces", \textit{SIGGRAPH Computer Graphics}, 1978.
+    \item de Vries, J. \textit{LearnOpenGL} (Section: Shadow Mapping) \cite{learnopengl}.
+\end{itemize}

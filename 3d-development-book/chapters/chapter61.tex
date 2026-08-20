@@ -1,0 +1,68 @@
+
+% Chapter 61: Rendering Backend Abstractions
+
+\chapter{Rendering Backend Abstractions}
+\label{chap:rendering_backend_abstractions}
+
+\section{Introduction}
+Abstraction layers enable engines to target multiple graphics APIs while keeping high-level renderer code portable.
+
+\section{Learning Objectives}
+\begin{itemize}
+	\item Design clean backend interfaces to swap APIs (Vulkan, DirectX, Metal).
+	\item Handle resource translation and lifetime management.
+\end{itemize}
+
+\section{Prerequisites}
+Familiarity with at least one low-level graphics API.
+
+\section{Core Concepts (TikZ)}
+\begin{center}
+\begin{tikzpicture}[node distance=1cm,auto]
+	\node[draw,rounded corners] (renderer) {Renderer};
+	\node[draw,rounded corners,right=of renderer] (backend) {Backend Abstraction};
+	\node[draw,rounded corners,right=of backend] (api) {Graphics API};
+	\draw[->] (renderer) -- (backend) -- (api);
+\end{tikzpicture}
+\end{center}
+
+\section{Detailed Explanation \& Real-World Code Example (C++)}
+\begin{lstlisting}[language=C++]
+class IDevice {
+ public:
+	virtual BufferHandle createBuffer(...) = 0;
+	virtual void destroyBuffer(BufferHandle) = 0;
+};
+\end{lstlisting}
+
+\section{Code Walkthrough}
+Discuss translation layers and minimizing API-specific code paths.
+
+\section{Common Mistakes / Anti-Patterns}
+\begin{itemize}
+	\item Leaking API objects through abstraction boundaries.
+\end{itemize}
+
+\section{Performance / Security Considerations}
+Avoid abstraction-induced overhead in hot paths; expose low-level controls when necessary.
+
+\section{Testing Strategy}
+Create API-specific backends and run cross-backend validation tests.
+
+\section{Summary}
+Well-designed abstractions balance portability and performance.
+
+\section{Exercises}
+\begin{enumerate}
+	\item Implement a mock backend to test renderer logic without GPU.
+\end{enumerate}
+
+\section{Mini-Project}
+Create two backend implementations and run comparison tests.
+
+\section{In-Depth Internals}
+Discuss resource translation, handle tables, and synchronization semantics.
+
+\section{Extended Example \& Test}
+Provide a mock backend and a suite of validation tests.
+

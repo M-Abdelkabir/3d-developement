@@ -1,0 +1,67 @@
+% Chapter 31: Skeletal Animation & Dual Quaternions
+
+\chapter{Skeletal Animation \& Dual Quaternions}
+\label{chap:skeletal_animation}
+
+\section{Introduction}
+
+Static meshes work for buildings and terrain, but characters, creatures, and machinery require complex deformation over time. In 3D graphics, character movement is driven by **Skeletal Animation** (also known as Rigging or Skinning). 
+
+A mesh vertex is bound to an internal hierarchical skeleton made of bones (joints). As bones rotate and move, the surrounding vertices deform smoothly. This chapter covers the linear blend skinning algorithm, bone transform hierarchies, keyframe interpolation using quaternions, and Dual Quaternion Skinning to eliminate volume-loss artifacts.
+
+\section{Learning Objectives}
+
+By completing this chapter, you will be able to:
+\begin{itemize}
+    \item Understand joint hierarchies, Bind Pose matrices, and Inverse Bind Matrices.
+    \item Implement Linear Blend Skinning (LBS) in C++ and GLSL.
+    \item Interpolate keyframe animations using SLERP (Spherical Linear Interpolation).
+    \item Understand the "Candy-Wrapper" artifact and solve it using Dual Quaternion Skinning.
+\end{itemize}
+
+\section{Core Concepts \& Mathematics}
+
+\begin{definition}[Linear Blend Skinning (LBS)]
+Each vertex $V$ is assigned up to 4 bone indices $b_i$ and 4 corresponding scalar weights $w_i$ such that $\sum w_i = 1.0$. The deformed vertex position $V'$ is calculated as:
+\begin{equation}
+V' = \sum_{i=1}^{4} w_i \cdot \left( M_i \cdot B_i^{-1} \right) \cdot V
+\end{equation}
+Where $M_i$ is the current animated matrix of bone $i$, and $B_i^{-1}$ is the Inverse Bind Matrix of bone $i$.
+\end{definition}
+
+\section{Code Implementation}
+
+\begin{lstlisting}[language=C++, caption={GLSL Skeletal Animation Vertex Shader}, label={lst:glsl_skinning}]
+#version 460 core
+
+layout(location = 0) in vec3 aPos;
+layout(location = 1) in vec3 aNormal;
+layout(location = 2) in uvec4 aBoneIDs;   // Up to 4 bone indices per vertex
+layout(location = 3) in vec4  aWeights;   // Up to 4 bone weights per vertex
+
+uniform mat4 uFinalBoneMatrices[100]; // Skeleton array
+
+out vec3 vNormal;
+
+void main() {
+    mat4 boneTransform = uFinalBoneMatrices[aBoneIDs[0]] * aWeights[0];
+    boneTransform     += uFinalBoneMatrices[aBoneIDs[1]] * aWeights[1];
+    boneTransform     += uFinalBoneMatrices[aBoneIDs[2]] * aWeights[2];
+    boneTransform     += uFinalBoneMatrices[aBoneIDs[3]] * aWeights[3];
+    
+    vec4 totalPos = boneTransform * vec4(aPos, 1.0);
+    vNormal       = mat3(boneTransform) * aNormal;
+    
+    gl_Position = totalPos;
+}
+\end{lstlisting}
+
+\section{Summary \& Takeaways}
+
+\begin{summary}[Chapter Key Takeaways]
+\begin{itemize}
+    \item Skeletal animation deforms meshes using joint hierarchies and vertex weight assignments.
+    \item Inverse Bind Matrices transform vertices from Mesh space into Bone local space before applying bone movement.
+    \item Dual Quaternions prevent mesh collapsing (candy-wrapping) during extreme joint rotations.
+\end{itemize}
+\end{summary}

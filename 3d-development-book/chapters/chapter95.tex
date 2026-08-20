@@ -1,0 +1,60 @@
+% Chapter 95: Scripting for Editors
+
+\chapter{Scripting for Editors}
+\label{chap:scripting_editors}
+
+\section{Introduction}
+Scripting enables automating repetitive tasks in editors and tailoring tools to project-specific needs.
+
+\section{Learning Objectives}
+\begin{itemize}
+	\item Use scripting APIs to automate workflows and create editor extensions.
+\end{itemize}
+
+\section{Prerequisites}
+Familiarity with the scripting language used by the editor (Python, MEL, etc.).
+
+\section{Core Concepts (TikZ)}
+\begin{center}
+\begin{tikzpicture}[node distance=1cm,auto]
+	\node[draw,rounded corners] (script) {Script};
+	\node[draw,rounded corners,right=of script] (api) {Editor API};
+	\node[draw,rounded corners,right=of api] (task) {Automated Task};
+	\draw[->] (script) -- (api) -- (task);
+\end{tikzpicture}
+\end{center}
+
+\section{Detailed Explanation \& Real-World Code Example}
+Discuss scripting for batch exports, scene cleanup, and asset tagging.
+
+\section{Code Walkthrough}
+Show a Python script that searches for missing textures and fixes paths.
+
+\section{Common Mistakes / Anti-Patterns}
+\begin{itemize}
+	\item Hardcoding paths and editor version-dependent APIs in scripts.
+\end{itemize}
+
+\section{Performance / Security Considerations}
+Run heavy scripts asynchronously and sandbox untrusted scripts.
+
+\section{Testing Strategy}
+Unit test script logic and run integration tests on sample scenes.
+
+\section{Summary}
+Good scripting practices make editors powerful automation platforms for production.
+
+\section{Exercises}
+\begin{enumerate}
+	\item Write a script that batches FBX exports and generates manifest files.
+\end{enumerate}
+
+\section{Mini-Project}
+Create a scripting toolkit that standardizes common scene-cleanup operations across projects.
+
+\section{In-Depth Internals}
+Discuss API stability, script packaging, and distribution to team members.
+
+\section{Extended Example \& Test}
+Provide scripts and tests for common automation scenarios.
+

@@ -1,0 +1,67 @@
+
+% Chapter 51: Advanced Post-Processing
+
+\chapter{Advanced Post-Processing}
+\label{chap:advanced_postprocessing}
+
+\section{Introduction}
+Advanced post-processing enhances realism through HDR tone mapping, bloom, screen-space reflections, and ambient occlusion techniques.
+
+\section{Learning Objectives}
+\begin{itemize}
+	\item Implement HDR tone mapping and bloom pipelines.
+	\item Integrate SSAO and SSR with temporal accumulation.
+\end{itemize}
+
+\section{Prerequisites}
+Experience with framebuffers and shader programming.
+
+\section{Core Concepts (TikZ)}
+\begin{center}
+\begin{tikzpicture}[node distance=1cm,auto]
+	\node[draw,rounded corners] (scene) {Scene Render};
+	\node[draw,rounded corners,right=of scene] (post) {Post-Process Stack};
+	\node[draw,rounded corners,right=of post] (display) {Tone Mapping / Display};
+	\draw[->] (scene) -- (post) -- (display);
+\end{tikzpicture}
+\end{center}
+
+\section{Detailed Explanation \& Real-World Code Example (GLSL)}
+\begin{lstlisting}[language=C,caption={Simple Reinhard tone mapping}]
+vec3 reinhard(vec3 color) {
+	return color / (color + vec3(1.0));
+}
+\end{lstlisting}
+
+\section{Code Walkthrough}
+Discuss bloom extraction, Gaussian blur passes, and temporal anti-flicker.
+
+\section{Common Mistakes / Anti-Patterns}
+\begin{itemize}
+	\item Applying bloom before tonemapping causing clipping.
+	\item Using large kernel sizes unnecessarily increasing cost.
+\end{itemize}
+
+\section{Performance / Security Considerations}
+Balance visual quality with performance; beware HDR precision and banding.
+
+\section{Testing Strategy}
+Automated image-based regression tests comparing rendered frames to references.
+
+\section{Summary}
+Post-processing is essential for production visuals but must be optimized carefully.
+
+\section{Exercises}
+\begin{enumerate}
+	\item Implement a two-pass separable Gaussian blur for bloom.
+\end{enumerate}
+
+\section{Mini-Project}
+Create a post-processing pipeline including SSAO, Bloom, and Tone Mapping with parameter controls.
+
+\section{In-Depth Internals}
+Discuss HDR buffer formats, linear vs sRGB spaces, and luminance adaptation.
+
+\section{Extended Example \& Test}
+Include shader sources and a small test scene for visual regression.
+

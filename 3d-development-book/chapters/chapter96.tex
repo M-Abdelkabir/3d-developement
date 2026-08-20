@@ -1,0 +1,60 @@
+% Chapter 96: Custom Exporters & Pipelines
+
+\chapter{Custom Exporters \& Pipelines}
+\label{chap:custom_exporters}
+
+\section{Introduction}
+Custom exporters transform authoring assets to engine-ready formats, optimized for runtime and streaming.
+
+\section{Learning Objectives}
+\begin{itemize}
+	\item Design efficient exporters and pipeline tasks that preserve metadata and performance.
+\end{itemize}
+
+\section{Prerequisites}
+Understanding of source asset formats, runtime requirements, and serialization.
+
+\section{Core Concepts (TikZ)}
+\begin{center}
+\begin{tikzpicture}[node distance=1cm,auto]
+	\node[draw,rounded corners] (source) {Source Asset};
+	\node[draw,rounded corners,right=of source] (export) {Exporter};
+	\node[draw,rounded corners,right=of export] (runtime) {Runtime Bundle};
+	\draw[->] (source) -- (export) -- (runtime);
+\end{tikzpicture}
+\end{center}
+
+\section{Detailed Explanation \& Real-World Code Example}
+Discuss format negotiation, metadata preservation, and streaming-friendly packing.
+
+\section{Code Walkthrough}
+Show exporter code that converts meshes, compresses textures, and writes manifest files.
+
+\section{Common Mistakes / Anti-Patterns}
+\begin{itemize}
+	\item Ignoring versioning for exported formats causing compatibility problems.
+\end{itemize}
+
+\section{Performance / Security Considerations}
+Optimize export time with parallel tasks and validate outputs before publishing.
+
+\section{Testing Strategy}
+Validate exported bundles across platforms and provide automated checksum tests.
+
+\section{Summary}
+Robust exporters are essential for reliable runtime content and fast iteration loops.
+
+\section{Exercises}
+\begin{enumerate}
+	\item Implement a custom exporter that packs meshes and textures into a single runtime bundle.
+\end{enumerate}
+
+\section{Mini-Project}
+Build a cross-platform exporter with metadata manifest and verification steps.
+
+\section{In-Depth Internals}
+Discuss format versioning, backward compatibility, and delta updates for patches.
+
+\section{Extended Example \& Test}
+Provide exporter code and integration tests validating runtime loading.
+

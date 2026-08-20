@@ -1,0 +1,61 @@
+% Chapter 74: Three.js Advanced Patterns
+
+\chapter{Three.js Advanced Patterns}
+\label{chap:threejs_advanced}
+
+\section{Introduction}
+Advanced Three.js patterns cover performance optimization, asset loading strategies, and memory management for web contexts.
+
+\section{Learning Objectives}
+\begin{itemize}
+	\item Optimize scene graph traversal and GPU resource usage.
+	\item Implement efficient loaders and LOD strategies for web delivery.
+\end{itemize}
+
+\section{Prerequisites}
+Basic Three.js usage and web performance fundamentals.
+
+\section{Core Concepts (TikZ)}
+\begin{center}
+\begin{tikzpicture}[node distance=1cm,auto]
+	\node[draw,rounded corners] (loader) {Loader};
+	\node[draw,rounded corners,right=of loader] (cache) {Cache};
+	\node[draw,rounded corners,right=of cache] (renderer) {Renderer};
+	\draw[->] (loader) -- (cache) -- (renderer);
+\end{tikzpicture}
+\end{center}
+
+\section{Detailed Explanation \& Real-World Code Example}
+Discuss GLTF, DRACO compression, and streaming models for progressive loading.
+
+\section{Code Walkthrough}
+Show an efficient loader pipeline and model instancing techniques.
+
+\section{Common Mistakes / Anti-Patterns}
+\begin{itemize}
+	\item Loading high-resolution textures uncompressed for mobile targets.
+\end{itemize}
+
+\section{Performance / Security Considerations}
+Consider memory limits, lazy-loading, and cross-origin resource policies.
+
+\section{Testing Strategy}
+Profile memory and FPS on target browsers; test under throttled network conditions.
+
+\section{Summary}
+Adapting content and GPU usage for the web is key to delivering performant 3D experiences.
+
+\section{Exercises}
+\begin{enumerate}
+	\item Implement GLTF streaming and test progressive model display.
+\end{enumerate}
+
+\section{Mini-Project}
+Build a small web viewer with progressive loading, LOD, and instancing.
+
+\section{In-Depth Internals}
+Discuss texture compression formats, renderer state sorting, and draw call reduction.
+
+\section{Extended Example \& Test}
+Provide an automated test that loads scenes under different network speeds and records metrics.
+

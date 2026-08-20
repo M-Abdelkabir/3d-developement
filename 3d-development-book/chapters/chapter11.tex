@@ -1,0 +1,290 @@
+% Chapter 11: Debugging and Profiling
+
+\chapter{Debugging and Profiling}
+\label{chap:debugging_and_profiling}
+
+\section{Introduction}
+
+Real-time 3D rendering engines and graphics applications interact directly with physical hardware: CPU instruction pipelines, system RAM, PCIe buses, and massively parallel GPU compute units. When visual artifacts occur—such as z-fighting, shadow acnes, frame rate hitches, or GPU memory leaks—traditional print-statement debugging (\texttt{std::cout}) is insufficient.
+
+Debugging and profiling a 3D engine requires specialized techniques across both CPU and GPU domains: **Visual Debugging** (rendering collision bounding boxes, normal vectors, and wireframes), **Scope Profiling** (measuring CPU block execution latencies), **GPU Frame Capture** (using RenderDoc and NVIDIA Nsight to inspect draw calls and pipeline states), and **Flame Graphs**. This chapter covers the tools and architectural practices for identifying performance bottlenecks and rendering bugs in high-performance 3D graphics systems.
+
+\section{Learning Objectives}
+
+By completing this chapter, you will be able to:
+\begin{itemize}
+    \item Construct a lightweight, high-resolution RAII CPU scope profiler in C++17.
+    \item Capture and analyze GPU frame draw calls using RenderDoc and GPU timestamp queries.
+    \item Implement visual debug overlays (bounding boxes, vector normals, raycast lines).
+    \item Analyze microsecond frame latency spikes using frame P99 percentile statistics and Flame Graphs.
+    \item Identify GPU pipeline stalls, VRAM memory leaks, and draw call overhead bottlenecks.
+\end{itemize}
+
+\section{Prerequisites}
+
+You should understand RAII scope lifetime mechanics, smart pointers, and high-resolution timing functions from Chapters \ref{chap:raii} and \ref{chap:smart_pointers}.
+
+\section{Why This Topic Matters}
+
+A graphics application running at 60 FPS has a strict per-frame budget of $16.67\text{ ms}$ ($8.33\text{ ms}$ for 120 FPS). If a single function takes $2\text{ ms}$ longer than expected due to unoptimized CPU loop iteration or redundant GPU pipeline state switches, the engine misses V-Sync refresh windows, causing unpleasant visual stuttering. Profiling reveals exactly where frame time is spent.
+
+\section{Visual Intuition}
+
+The structure of a CPU Flame Graph alongside a GPU Frame Capture Timeline is illustrated below:
+
+\begin{center}
+\begin{tikzpicture}[scale=0.85]
+
+% CPU Flame Graph Timeline
+\draw[thick, primaryblue, fill=codebg] (0,2.5) rectangle (12,5.5);
+\node[above, primaryblue, font=\bfseries] at (6,5.5) {CPU Frame Profile Timeline (Total Frame: 16.67 ms)};
+
+\draw[thick, fill=accentorange!30] (0.3, 4.5) rectangle (11.7, 5.1) node[pos=0.5, font=\small\bfseries]{Main Engine Loop (16.2 ms)};
+\draw[thick, fill=boxpurple!30] (0.3, 3.7) rectangle (5.0, 4.3) node[pos=0.5, font=\tiny\bfseries]{ECS Physics System (5.1 ms)};
+\draw[thick, fill=secondaryteal!30] (5.2, 3.7) rectangle (11.7, 4.3) node[pos=0.5, font=\tiny\bfseries]{Render Scene Preparation (9.8 ms)};
+
+\draw[thick, fill=boxgreen!30] (5.4, 2.9) rectangle (8.5, 3.5) node[pos=0.5, font=\tiny\bfseries]{Frustum Culling (4.1 ms)};
+\draw[thick, fill=boxgreen!30] (8.7, 2.9) rectangle (11.5, 3.5) node[pos=0.5, font=\tiny\bfseries]{State Sorting (3.9 ms)};
+
+% GPU Execution Bar
+\draw[thick, primaryblue, fill=codebg] (0,-1.0) rectangle (12,1.5);
+\node[above, primaryblue, font=\bfseries] at (6,1.5) {GPU Pipeline Execution (RenderDoc / Nsight Capture)};
+
+\draw[thick, fill=accentorange!50] (0.3, 0.2) rectangle (3.5, 1.0) node[pos=0.5, font=\tiny\bfseries]{GBuffer Pass (4.2 ms)};
+\draw[thick, fill=boxpurple!50] (3.7, 0.2) rectangle (7.5, 1.0) node[pos=0.5, font=\tiny\bfseries]{Shadow Map Pass (5.0 ms)};
+\draw[thick, fill=secondaryteal!50] (7.7, 0.2) rectangle (11.7, 1.0) node[pos=0.5, font=\tiny\bfseries]{PBR Deferred Lighting (5.8 ms)};
+
+\end{tikzpicture}
+\end{center}
+
+\section{Core Concepts}
+
+\begin{definition}[CPU Microsecond Scope Profiling]
+Measuring the exact execution time of C++ code blocks using RAII timer objects backed by \texttt{std::chrono::high\_resolution\_clock}.
+\end{definition}
+
+\begin{definition}[GPU Frame Capture \& Timestamp Queries]
+- **RenderDoc:** A frame capture tool that intercepts graphics API calls (Vulkan, Direct3D, OpenGL, WebGPU) to inspect pipeline state, bound textures, vertex buffers, and shaders for a single frame.
+- **GPU Timestamp Queries:** Hardware-level markers inserted into GPU command buffers to measure microsecond GPU execution time independently of CPU execution.
+\end{definition}
+
+\begin{definition}[P99 Percentile \& Frame Spikes]
+- **P99 Frame Time:** The 99th percentile frame latency value. A frame time average of $16\text{ ms}$ can hide occasional $100\text{ ms}$ frame spikes; tracking P99 isolates rare performance hitches.
+\end{definition}
+
+\section{Mathematical Foundations \& Frame Percentiles}
+
+For a sample set of $N$ consecutive frame execution times $\{T_1, T_2, \dots, T_N\}$ measured in milliseconds, the average frame time $\bar{T}$ and 99th percentile $P_{99}$ are given by:
+
+\begin{equation}
+\bar{T} = \frac{1}{N} \sum_{i=1}^{N} T_i
+\label{eq:avg_frame_time}
+\end{equation}
+
+\begin{equation}
+P_{99} = \text{Value at index } k = \lceil 0.99 \times N \rceil \text{ in sorted frame array } T_{\text{sorted}}
+\label{eq:p99_frame_time}
+\end{equation}
+
+\begin{keyidea}[Why Average FPS is Deceptive]
+An engine maintaining 60 FPS average (16.6 ms) can experience periodic garbage collection or asset streaming hitches of 150 ms. To users, these hitches manifest as stuttering. Engine profilers must track $P_{99}$ and $P_{99.9}$ frame metrics.
+\end{keyidea}
+
+\section{Detailed Technical Explanation}
+
+\subsection{Debugging Tools Matrix}
+
+\begin{table}[h]
+\centering
+\caption{Comparison of Graphics Debugging and Profiling Utilities}
+\label{tab:profiling_tools}
+\begin{tabular}{llll}
+\toprule
+\textbf{Tool} & \textbf{Target Domain} & \textbf{Primary Use Case} & \textbf{Key Feature} \\
+\midrule
+\textbf{RenderDoc} & GPU Render Pipeline & Draw call & Shader debugging \& VRAM inspection \\
+\textbf{NVIDIA Nsight} & GPU Hardware Pipeline & Memory bandwidth & Warp occupancy analysis \\
+\textbf{Tracy Profiler} & CPU/GPU Cross-Domain & Real-time frame & Remote network telemetry viewer \\
+\textbf{RAII Scope Profiler} & CPU Engine Logic & Code block latency & Microsecond code timing \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Complete Code Implementation}
+
+The following complete C++17 application implements an **RAII Scope Timer System** with a central **Frame Profile Aggregator** that computes mean, min, max, and P99 latency stats across engine subsystems.
+
+\begin{lstlisting}[language=C++, caption={Complete C++17 RAII Scope Profiler and Performance Aggregator}, label={lst:cpp_raii_profiler}]
+#include <iostream>
+#include <string>
+#include <vector>
+#include <chrono>
+#include <algorithm>
+#include <numeric>
+#include <thread>
+#include <unordered_map>
+
+// Profiler Sample Result
+struct ProfileSample {
+    std::string name;
+    double durationMs;
+};
+
+// Global Profile Aggregator
+class ProfileAggregator {
+private:
+    std::unordered_map<std::string, std::vector<double>> m_Recordings;
+
+public:
+    static ProfileAggregator& Instance() {
+        static ProfileAggregator instance;
+        return instance;
+    }
+
+    void Record(const std::string& name, double durationMs) {
+        m_Recordings[name].push_back(durationMs);
+    }
+
+    void PrintReport() {
+        std::cout << "\n=======================================================\n";
+        std::cout << "               ENGINE PROFILER REPORT                  \n";
+        std::cout << "=======================================================\n";
+        std::cout << "Scope Name            | Count | Avg (ms) | Min (ms) | P99 (ms)\n";
+        std::cout << "-------------------------------------------------------\n";
+
+        for (auto& [name, samples] : m_Recordings) {
+            if (samples.empty()) continue;
+
+            auto samplesCopy = samples;
+            std::sort(samplesCopy.begin(), samplesCopy.end());
+
+            double sum = std::accumulate(samplesCopy.begin(), samplesCopy.end(), 0.0);
+            double avg = sum / samplesCopy.size();
+            double minVal = samplesCopy.front();
+            
+            size_t p99Idx = static_cast<size_t>(0.99 * (samplesCopy.size() - 1));
+            double p99Val = samplesCopy[p99Idx];
+
+            std::cout << name;
+            for (size_t i = name.length(); i < 22; ++i) std::cout << " ";
+            std::cout << "| " << samples.size() 
+                      << "    | " << avg 
+                      << "    | " << minVal 
+                      << "    | " << p99Val << "\n";
+        }
+        std::cout << "=======================================================\n";
+    }
+};
+
+// Lightweight RAII Scope Timer
+class ScopeTimer {
+private:
+    std::string m_Name;
+    std::chrono::high_resolution_clock::time_point m_StartTime;
+
+public:
+    explicit ScopeTimer(std::string name)
+        : m_Name(std::move(name)), m_StartTime(std::chrono::high_resolution_clock::now()) {}
+
+    ~ScopeTimer() {
+        auto endTime = std::chrono::high_resolution_clock::now();
+        std::chrono::duration<double, std::milli> duration = endTime - m_StartTime;
+        ProfileAggregator::Instance().Record(m_Name, duration.count());
+    }
+};
+
+// Convenience macro for profiling scopes
+#define PROFILE_SCOPE(name) ScopeTimer timer##__LINE__(name)
+
+// Engine Subsystem Simulation Functions
+void SimulatePhysics() {
+    PROFILE_SCOPE("Physics Engine");
+    std::this_thread::sleep_for(std::chrono::milliseconds(3)); // 3 ms workload
+}
+
+void SimulateFrustumCulling() {
+    PROFILE_SCOPE("Frustum Culling");
+    std::this_thread::sleep_for(std::chrono::milliseconds(2)); // 2 ms workload
+}
+
+void SimulateRenderPass() {
+    PROFILE_SCOPE("Render Draw Loop");
+    SimulateFrustumCulling();
+    std::this_thread::sleep_for(std::chrono::milliseconds(8)); // 8 ms workload
+}
+
+int main() {
+    std::cout << "Executing 100 Engine Frames with Scope Profiling...\n";
+
+    for (int frame = 0; frame < 100; ++frame) {
+        PROFILE_SCOPE("Full Main Frame");
+        SimulatePhysics();
+        SimulateRenderPass();
+    }
+
+    // Output final performance statistics
+    ProfileAggregator::Instance().PrintReport();
+
+    return 0;
+}
+\end{lstlisting}
+
+\section{Common Mistakes \& Pitfalls}
+
+\begin{commonmistake}[Profiling Debug Builds Instead of Release Builds]
+Profiling C++ code compiled in Debug mode (\texttt{-O0}) leads to misleading performance bottlenecks due to un-inlined function calls and missing compiler optimizations. Always profile in Release builds (\texttt{-O3} or \texttt{-O2}).
+\end{commonmistake}
+
+\begin{warning}[High Scope Timer Overhead]
+Instantiating heavy scope timers inside high-frequency loops (e.g., millions of iterations per frame) distorts profiling results. Use macro flags to disable scope timing in production builds.
+\end{warning}
+
+\section{Debugging \& Best Practices}
+
+\begin{debugging}[Visualizing Bounding Box Debug Overlays]
+Render wireframe Oriented Bounding Boxes (OBBs) and raycast intersection lines using dedicated debug line draw commands:
+\begin{lstlisting}[language=C++]
+void DebugDrawOBB(const BoundingBox& box, Vector3 color) {
+    // Draw 12 line segments matching bounding box edges
+    DrawLine(box.min, Vector3(box.max.x, box.min.y, box.min.z), color);
+    // ... remaining box segment lines
+}
+\end{lstlisting}
+\end{debugging}
+
+\section{Performance Considerations}
+
+\begin{performance}[GPU-CPU Synchronization Stalls]
+Calling synchronous GPU readback functions (e.g., \texttt{glReadPixels} or reading staging buffers immediately) forces the CPU to wait for the GPU to finish all pending commands, creating a severe pipeline stall. Always read GPU query results double-buffered 2 frames later.
+\end{performance}
+
+\section{Summary \& Visual Takeaway}
+
+\begin{summary}[Chapter Key Takeaways]
+\begin{itemize}
+    \item RAII Scope Timers provide zero-allocation microsecond execution profiling for CPU logic.
+    \item Frame latency statistics must track P99 percentiles to detect hidden stuttering spikes.
+    \item RenderDoc and Nsight enable low-level visual graphics debugging and VRAM inspection.
+\end{itemize}
+\end{summary}
+
+\section{Exercises \& Projects}
+
+\begin{exercise}[Frame Latency Histogram]
+Extend the \texttt{ProfileAggregator} class to generate an ASCII text histogram of frame time distribution across 500 rendered frames.
+\end{exercise}
+
+\begin{project}[Visual Debug Line Renderer]
+Implement a lightweight \texttt{DebugLineRenderer} class that queues 3D line primitives with expiration lifetimes for visual raycast debugging.
+\end{project}
+
+\begin{challenge}[Tracy Remote Telemetry Integration]
+Integrate the open-source **Tracy Profiler** C++ client library into an engine loop to stream real-time CPU flame graphs over TCP sockets.
+\end{challenge}
+
+\section{Further Reading}
+
+\begin{itemize}
+    \item Gregory, J. \textit{Game Engine Architecture, 3rd Edition} (Chapter 5: Engine Support Systems: Profiling) \cite{gregory2018game}.
+    \item RenderDoc Documentation: \textit{GPU Pipeline Frame Inspection} (\texttt{https://renderdoc.org}).
+\end{itemize}

@@ -1,0 +1,264 @@
+% Preamble for 3D Development Masterclass
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[paper=letterpaper,margin=1in,headheight=14pt]{geometry}
+
+% Mathematics
+\usepackage{amsmath,amssymb,amsfonts,mathtools}
+\usepackage{bm}
+\DeclarePairedDelimiter\abs{\lvert}{\rvert}
+\DeclarePairedDelimiter\norm{\lVert}{\rVert}
+
+% Graphicx & Colors
+\usepackage{graphicx}
+\usepackage{xcolor}
+
+\definecolor{primaryblue}{RGB}{20, 45, 85}
+\definecolor{secondaryteal}{RGB}{0, 128, 128}
+\definecolor{darkgray}{RGB}{40, 40, 40}
+\definecolor{lightgray}{RGB}{245, 247, 250}
+\definecolor{codebg}{RGB}{240, 243, 246}
+\definecolor{accentorange}{RGB}{220, 85, 30}
+\definecolor{boxred}{RGB}{180, 40, 40}
+\definecolor{boxgreen}{RGB}{30, 140, 60}
+\definecolor{boxpurple}{RGB}{110, 40, 160}
+
+% Typography & Layout
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+
+% Header and Footer Style
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[R]{\leftmark}
+\fancyhead[L]{\small 3D Development Masterclass}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% TikZ & PGFPlots
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, calc, 3d, matrix, shadows, backgrounds, fit}
+
+% tcolorbox for custom environments
+\usepackage[many]{tcolorbox}
+
+% Listings setup
+\usepackage{listings}
+
+\lstdefinelanguage{GLSL}{
+  keywords={attribute, const, uniform, repeating, volatile, auto,
+    break, continue, do, for, while, if, else, in, out, inout,
+    float, int, void, bool, true, false, discard, return,
+    mat2, mat3, mat4, vec2, vec3, vec4, ivec2, ivec3, ivec4, bvec2, bvec3, bvec4,
+    sampler2D, sampler3D, samplerCube, struct, layout, location},
+  morekeywords=[2]{gl_Position, gl_FragColor, gl_FragCoord, gl_VertexID, gl_InstanceID},
+  sensitive=true,
+  morecomment=[l]{//},
+  morecomment=[s]{/*}{*/},
+  morestring=[b]",
+}
+
+\lstdefinelanguage{WGSL}{
+  keywords={fn, let, var, struct, return, if, else, for, loop, break, continue,
+    override, workgroup, storage, read, write, read_write, uniform, binding, group,
+    vec2, vec3, vec4, mat2x2, mat3x3, mat4x4, f32, i32, u32, bool},
+  sensitive=true,
+  morecomment=[l]{//},
+  morecomment=[s]{/*}{*/},
+  morestring=[b]",
+}
+
+\lstset{
+  backgroundcolor=\color{codebg},
+  basicstyle=\ttfamily\small\color{darkgray},
+  breakatwhitespace=false,
+  breaklines=true,
+  captionpos=b,
+  commentstyle=\color{boxgreen}\itshape,
+  escapeinside={\%*}{*)},
+  keywordstyle=\color{primaryblue}\bfseries,
+  keywordstyle=[2]\color{accentorange}\bfseries,
+  stringstyle=\color{boxpurple},
+  numberstyle=\tiny\color{gray},
+  numbers=left,
+  numbersep=8pt,
+  showstringspaces=false,
+  tabsize=2,
+  frame=single,
+  rulecolor=\color{lightgray}
+}
+
+% Custom TColorBox Environments
+\newtcolorbox{definition}[1][]{
+  colback=lightgray,
+  colframe=primaryblue,
+  fonttitle=\bfseries,
+  title={Definition: #1},
+  enhanced,
+  attach boxed title to top left={xshift=4mm,yshift=-2mm},
+  boxed title style={colback=primaryblue}
+}
+
+\newtcolorbox{example}[1][]{
+  colback=lightgray,
+  colframe=secondaryteal,
+  fonttitle=\bfseries,
+  title={Example: #1},
+  enhanced,
+  attach boxed title to top left={xshift=4mm,yshift=-2mm},
+  boxed title style={colback=secondaryteal}
+}
+
+\newtcolorbox{important}[1][]{
+  colback=red!5!white,
+  colframe=boxred,
+  fonttitle=\bfseries,
+  title={Important Concept: #1},
+  enhanced,
+  attach boxed title to top left={xshift=4mm,yshift=-2mm},
+  boxed title style={colback=boxred}
+}
+
+\newtcolorbox{warning}[1][]{
+  colback=orange!5!white,
+  colframe=accentorange,
+  fonttitle=\bfseries,
+  title={Warning / Pitfall: #1},
+  enhanced,
+  attach boxed title to top left={xshift=4mm,yshift=-2mm},
+  boxed title style={colback=accentorange}
+}
+
+\newtcolorbox{note}[1][]{
+  colback=blue!5!white,
+  colframe=primaryblue!80!black,
+  fonttitle=\bfseries,
+  title={Note: #1},
+  enhanced,
+  attach boxed title to top left={xshift=4mm,yshift=-2mm},
+  boxed title style={colback=primaryblue!80!black}
+}
+
+\newtcolorbox{keyidea}[1][]{
+  colback=teal!5!white,
+  colframe=secondaryteal,
+  fonttitle=\bfseries,
+  title={Key Idea: #1},
+  enhanced,
+  attach boxed title to top left={xshift=4mm,yshift=-2mm},
+  boxed title style={colback=secondaryteal}
+}
+
+\newtcolorbox{commonmistake}[1][]{
+  colback=red!5!white,
+  colframe=boxred,
+  fonttitle=\bfseries,
+  title={Common Mistake: #1},
+  enhanced,
+  attach boxed title to top left={xshift=4mm,yshift=-2mm},
+  boxed title style={colback=boxred}
+}
+
+\newtcolorbox{exercise}[1][]{
+  colback=gray!5!white,
+  colframe=darkgray,
+  fonttitle=\bfseries,
+  title={Exercise: #1},
+  enhanced,
+  attach boxed title to top left={xshift=4mm,yshift=-2mm},
+  boxed title style={colback=darkgray}
+}
+
+\newtcolorbox{project}[1][]{
+  colback=purple!5!white,
+  colframe=boxpurple,
+  fonttitle=\bfseries,
+  title={Project: #1},
+  enhanced,
+  attach boxed title to top left={xshift=4mm,yshift=-2mm},
+  boxed title style={colback=boxpurple}
+}
+
+\newtcolorbox{challenge}[1][]{
+  colback=orange!10!white,
+  colframe=accentorange!90!black,
+  fonttitle=\bfseries,
+  title={Advanced Challenge: #1},
+  enhanced,
+  attach boxed title to top left={xshift=4mm,yshift=-2mm},
+  boxed title style={colback=accentorange!90!black}
+}
+
+\newtcolorbox{summary}[1][]{
+  colback=lightgray,
+  colframe=primaryblue,
+  fonttitle=\bfseries,
+  title={Chapter Summary: #1},
+  enhanced,
+  attach boxed title to top left={xshift=4mm,yshift=-2mm},
+  boxed title style={colback=primaryblue}
+}
+
+\newtcolorbox{tip}[1][]{
+  colback=green!5!white,
+  colframe=boxgreen,
+  fonttitle=\bfseries,
+  title={Pro Tip: #1},
+  enhanced,
+  attach boxed title to top left={xshift=4mm,yshift=-2mm},
+  boxed title style={colback=boxgreen}
+}
+
+\newtcolorbox{performance}[1][]{
+  colback=purple!5!white,
+  colframe=boxpurple,
+  fonttitle=\bfseries,
+  title={Performance Consideration: #1},
+  enhanced,
+  attach boxed title to top left={xshift=4mm,yshift=-2mm},
+  boxed title style={colback=boxpurple}
+}
+
+\newtcolorbox{debugging}[1][]{
+  colback=red!5!white,
+  colframe=accentorange,
+  fonttitle=\bfseries,
+  title={Debugging Guide: #1},
+  enhanced,
+  attach boxed title to top left={xshift=4mm,yshift=-2mm},
+  boxed title style={colback=accentorange}
+}
+
+% Bibliography & Glossaries & Index
+\usepackage{cite}
+
+\usepackage[toc,page]{appendix}
+\usepackage{makeidx}
+\makeindex
+
+\usepackage[acronym,toc]{glossaries}
+\makeglossaries
+
+% Hyperref (Must be loaded towards the end)
+\usepackage[colorlinks=true,linkcolor=primaryblue,citecolor=secondaryteal,urlcolor=accentorange]{hyperref}
+\usepackage{cleveref}
+
+\usepackage{tocloft}
+
+% Increase space reserved for Chapter numbers (e.g., "10")
+\setlength{\cftchapnumwidth}{4em} 
+
+% Increase space reserved for Section numbers (e.g., "102.1")
+\setlength{\cftsecnumwidth}{3.5em} 
+
+% Optional: Add a slight extra space between the number and the title
+\renewcommand{\cftchapafterpnum}{\hspace{0.5em}}
+\renewcommand{\cftsecafterpnum}{\hspace{0.5em}}

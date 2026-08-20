@@ -1,0 +1,62 @@
+
+% Chapter 56: Continuous Integration for 3D Projects
+
+\chapter{Continuous Integration for 3D Projects}
+\label{chap:ci_3d}
+
+\section{Introduction}
+CI automates builds, tests, and asset validation, enabling consistent quality across teams and platforms.
+
+\section{Learning Objectives}
+\begin{itemize}
+	\item Design CI pipelines for native and web targets.
+	\item Automate asset validation and regression tests.
+\end{itemize}
+
+\section{Prerequisites}
+Familiarity with CI systems (GitHub Actions, GitLab CI, Jenkins).
+
+\section{Core Concepts (TikZ)}
+\begin{center}
+\begin{tikzpicture}[node distance=1cm,auto]
+	\node[draw,rounded corners] (repo) {Repository};
+	\node[draw,rounded corners,right=of repo] (ci) {CI Runner};
+	\node[draw,rounded corners,right=of ci] (art) {Artifacts / Tests};
+	\draw[->] (repo) -- (ci) -- (art);
+\end{tikzpicture}
+\end{center}
+
+\section{Detailed Explanation \& Real-World Code Example}
+Provide sample CI YAML for building native and WebAssembly targets.
+
+\section{Code Walkthrough}
+Explain caching strategies, artifact storage, and parallel jobs.
+
+\section{Common Mistakes / Anti-Patterns}
+\begin{itemize}
+	\item Long-running monolithic jobs instead of smaller parallel steps.
+\end{itemize}
+
+\section{Performance / Security Considerations}
+Secure secrets and limit privileges for CI runners.
+
+\section{Testing Strategy}
+Run unit tests, asset validators, and image regression tests in CI.
+
+\section{Summary}
+CI is essential for scalable development and repeatable builds.
+
+\section{Exercises}
+\begin{enumerate}
+	\item Create a CI job that builds and runs unit tests for a small component.
+\end{enumerate}
+
+\section{Mini-Project}
+Set up a CI pipeline that builds native and web artifacts and publishes them to a storage bucket.
+
+\section{In-Depth Internals}
+Discuss runner pools, self-hosted runners, and security implications.
+
+\section{Extended Example \& Test}
+Include a full CI configuration and sample artifact verification steps.
+

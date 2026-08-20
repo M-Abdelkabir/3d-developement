@@ -1,0 +1,35 @@
+% Chapter 37: Hardware-Accelerated Ray Tracing (DXR/Vulkan RT)
+
+\chapter{Hardware-Accelerated Ray Tracing}
+\label{chap:hardware_ray_tracing}
+
+\section{Introduction}
+
+NVIDIA RTX, AMD RDNA2, and Apple Silicon GPUs include dedicated hardware RT Cores designed specifically to accelerate Bounding Volume Hierarchy (BVH) traversal and Ray-Triangle intersection testing.
+
+This chapter covers the hardware pipeline for explicit Ray Tracing APIs (Vulkan RT / DXR), including Acceleration Structure building (BLAS and TLAS), Shader Binding Tables (SBT), Ray Generation Shaders, and Closest Hit Shaders.
+
+\section{Learning Objectives}
+
+By completing this chapter, you will be able to:
+\begin{itemize}
+    \item Construct Bottom-Level Acceleration Structures (BLAS) for meshes and Top-Level Acceleration Structures (TLAS) for instances.
+    \item Understand the 5 pipeline shader stages: RayGen, Miss, Closest Hit, Any Hit, and Intersection.
+    \item Execute \texttt{traceRayEXT()} in GLSL / HLSL.
+\end{itemize}
+
+\section{Core Concepts}
+
+\begin{definition}[BLAS vs. TLAS]
+- **BLAS (Bottom-Level Acceleration Structure):** Contains raw mesh geometry triangles. Built once per 3D mesh asset.
+- **TLAS (Top-Level Acceleration Structure):** Contains instance transformation matrices pointing to BLAS objects. Rebuilt every frame to track moving objects.
+\end{definition}
+
+\section{Summary \& Takeaways}
+
+\begin{summary}[Chapter Key Takeaways]
+\begin{itemize}
+    \item Hardware RT Cores replace software BVH traversal loops with dedicated hardware silicon.
+    \item TLAS/BLAS hierarchical separation enables efficient instance rendering and dynamic scene updates.
+\end{itemize}
+\end{summary}

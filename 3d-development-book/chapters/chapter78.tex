@@ -1,0 +1,60 @@
+% Chapter 78: Real-Time Fluid Rendering
+
+\chapter{Real-Time Fluid Rendering}
+\label{chap:fluid_rendering}
+
+\section{Introduction}
+Rendering fluids and volumetrics in real-time combines simulation data, volumetric rendering, and screen-space techniques.
+
+\section{Learning Objectives}
+\begin{itemize}
+	\item Implement volume rendering, particle splatting, and screen-space fluid approximations.
+\end{itemize}
+
+\section{Prerequisites}
+Understanding of shading, textures, and basic fluid simulation output.
+
+\section{Core Concepts (TikZ)}
+\begin{center}
+\begin{tikzpicture}[node distance=1cm,auto]
+	\node[draw,rounded corners] (sim) {Fluid Sim};
+	\node[draw,rounded corners,right=of sim] (renderer) {Renderer};
+	\node[draw,rounded corners,right=of renderer] (screen) {Screen-Space Post};
+	\draw[->] (sim) -- (renderer) -- (screen);
+\end{tikzpicture}
+\end{center}
+
+\section{Detailed Explanation \& Real-World Code Example}
+Discuss particle splatting, volumetric raymarching, and screen-space blur/foam passes.
+
+\section{Code Walkthrough}
+Show a simple particle-to-voxel splatting pass and raymarch shader.
+
+\section{Common Mistakes / Anti-Patterns}
+\begin{itemize}
+	\item Ignoring depth pre-pass leading to incorrect blending with scene geometry.
+\end{itemize}
+
+\section{Performance / Security Considerations}
+Balance voxel resolution with memory and bandwidth; use temporal reprojection.
+
+\section{Testing Strategy}
+Visual regression and performance profiling under various particle counts.
+
+\section{Summary}
+Real-time fluid rendering is a trade-off between fidelity and performance using hybrid techniques.
+
+\section{Exercises}
+\begin{enumerate}
+	\item Implement particle splatting into a 3D texture and render via raymarching.
+\end{enumerate}
+
+\section{Mini-Project}
+Create a small scene with interactive fluid parameters and visualization tools.
+
+\section{In-Depth Internals}
+Discuss streaming 3D textures and compressing volumetric data for GPU consumption.
+
+\section{Extended Example \& Test}
+Provide sample shaders and test scenes measuring FPS and memory usage.
+

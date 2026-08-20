@@ -1,0 +1,69 @@
+% Chapter 49: Extended Rendering Techniques
+
+\chapter{Extended Rendering Techniques}
+\label{chap:extended_rendering_techniques}
+
+\section{Introduction}
+This chapter expands on advanced rendering techniques used in modern engines, including deferred rendering, forward+ variants, and GPU-driven pipelines.
+
+\section{Learning Objectives}
+\begin{itemize}
+	\item Differentiate deferred, forward, and forward+ pipelines.
+	\item Explain tiled and clustered lighting approaches.
+	\item Describe GPU-driven culling and command generation basics.
+\end{itemize}
+
+\section{Prerequisites}
+Familiarity with the basic rendering pipeline, shaders, and buffer resources.
+
+\section{Core Concepts (TikZ)}
+\begin{center}
+\begin{tikzpicture}[node distance=1.2cm,auto]
+	\node[draw,rounded corners] (geom) {Geometry Pass};
+	\node[draw,rounded corners,right=of geom] (light) {Lighting / Compute};
+	\node[draw,rounded corners,right=of light] (compose) {Composition};
+	\draw[->] (geom) -- (light) -- (compose);
+\end{tikzpicture}
+\end{center}
+
+\section{Detailed Explanation \& Real-World Code Example (C++)}
+\begin{lstlisting}[language=C++,caption={Simple G-buffer write pseudo-code}]
+// write position, normal, albedo to G-buffer
+fragment_output.gPosition = worldPos;
+fragment_output.gNormal = normalize(worldNormal);
+fragment_output.gAlbedo = material.albedo;
+\end{lstlisting}
+
+\section{Code Walkthrough}
+Explain G-buffer layout choices, precision trade-offs, and how to reconstruct view-space data in lighting passes.
+
+\section{Common Mistakes / Anti-Patterns}
+\begin{itemize}
+	\item Oversized G-buffers increasing memory bandwidth.
+	\item Performing unnecessary full-screen passes instead of selective compute.
+\end{itemize}
+
+\section{Performance / Security Considerations}
+Discuss memory bandwidth, cache locality, and synchronisation points between compute and graphics queues.
+
+\section{Testing Strategy}
+Unit-test shader outputs where possible using reference renders; validate with render-test scenes and image comparisons.
+
+\section{Summary}
+Key takeaways and when to prefer each rendering approach.
+
+\section{Exercises}
+\begin{enumerate}
+	\item Implement a two-pass deferred renderer rendering a simple scene.
+	\item Measure G-buffer memory usage with different precision formats.
+\end{enumerate}
+
+\section{Mini-Project}
+Build a small demo switching between forward and deferred rendering with toggles for lighting modes.
+
+\section{In-Depth Internals}
+Notes on clustered tiling, z-prepass, and memory layout for tiled light lists.
+
+\section{Extended Example \& Test}
+Provide an extended test scene and sample shader files (referenced in the repository) and a small C++ harness to run headless renders for regression testing.
+

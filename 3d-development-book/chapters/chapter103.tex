@@ -1,0 +1,60 @@
+% Chapter 103: Industry Case Study: Rendering Engine
+
+\chapter{Industry Case Study: Rendering Engine}
+\label{chap:case_study_rendering}
+
+\section{Introduction}
+This case study examines a production rendering engine, decisions made, and trade-offs in architecture and performance.
+
+\section{Learning Objectives}
+\begin{itemize}
+	\item Analyze real-world architecture decisions and their operational impact.
+\end{itemize}
+
+\section{Prerequisites}
+Familiarity with rendering concepts and engine architecture patterns.
+
+\section{Core Concepts (TikZ)}
+\begin{center}
+\begin{tikzpicture}[node distance=1cm,auto]
+	\node[draw,rounded corners] (input) {Inputs/Assets};
+	\node[draw,rounded corners,right=of input] (engine) {Rendering Engine};
+	\node[draw,rounded corners,right=of engine] (output) {Outputs/Delivery};
+	\draw[->] (input) -- (engine) -- (output);
+\end{tikzpicture}
+\end{center}
+
+\section{Detailed Explanation \& Real-World Code Example}
+Discuss pipeline design, memory management, and optimization patterns used in the studied engine.
+
+\section{Code Walkthrough}
+Illustrate critical subsystems with pseudocode and rationale for chosen strategies.
+
+\section{Common Mistakes / Anti-Patterns}
+\begin{itemize}
+	\item Ignoring maintainability when excessively micro-optimizing critical paths.
+\end{itemize}
+
+\section{Performance / Security Considerations}
+Discuss operational concerns: telemetry, logging, and resilience under load.
+
+\section{Testing Strategy}
+Discuss how the engine validates correctness, performance regression testing, and CI strategies.
+
+\section{Summary}
+Case studies reveal the interplay between engineering constraints and product goals.
+
+\section{Exercises}
+\begin{enumerate}
+	\item Analyze a subsystem and propose alternative trade-offs for a specific constraint (memory, perf, or portability).
+\end{enumerate}
+
+\section{Mini-Project}
+Re-implement a simplified subsystem and benchmark it against provided metrics.
+
+\section{In-Depth Internals}
+Deep-dive into chosen subsystems: scheduling, memory pools, and shader pipelines.
+
+\section{Extended Example \& Test}
+Provide datasets and scripts to reproduce key performance measurements discussed.
+

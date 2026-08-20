@@ -1,0 +1,62 @@
+
+% Chapter 62: Cross-API Resource Management
+
+\chapter{Cross-API Resource Management}
+\label{chap:cross_api_resource_management}
+
+\section{Introduction}
+Managing resources across multiple APIs requires careful ownership and migration patterns.
+
+\section{Learning Objectives}
+\begin{itemize}
+	\item Implement resource creation, migration, and aliasing across APIs.
+\end{itemize}
+
+\section{Prerequisites}
+Understanding of GPU memory models and resource lifetimes.
+
+\section{Core Concepts (TikZ)}
+\begin{center}
+\begin{tikzpicture}[node distance=1cm,auto]
+	\node[draw,rounded corners] (res) {Resource};
+	\node[draw,rounded corners,right=of res] (vulkan) {Vulkan};
+	\node[draw,rounded corners,below=of vulkan] (dx) {DirectX};
+	\draw[->] (res) -- (vulkan);
+	\draw[->] (res) -- (dx);
+\end{tikzpicture}
+\end{center}
+
+\section{Detailed Explanation \& Real-World Code Example}
+Discuss staging buffers, copy commands, and aliasing strategies.
+
+\section{Code Walkthrough}
+Example: upload a texture via a staging buffer and present across APIs.
+
+\section{Common Mistakes / Anti-Patterns}
+\begin{itemize}
+	\item Assuming identical alignment and row-pitch rules across APIs.
+\end{itemize}
+
+\section{Performance / Security Considerations}
+Minimize copies and redundant resource transitions.
+
+\section{Testing Strategy}
+Cross-API visual comparison and validation of resource content.
+
+\section{Summary}
+Cross-API resource management needs careful design to avoid costly copies.
+
+\section{Exercises}
+\begin{enumerate}
+	\item Implement a staging upload and verify the texture content on the GPU.
+\end{enumerate}
+
+\section{Mini-Project}
+Build a small abstraction that uploads textures and verifies contents on two backends.
+
+\section{In-Depth Internals}
+Row pitch, tiling, and alignment details per API.
+
+\section{Extended Example \& Test}
+Provide a test harness to upload random data and verify integrity across backends.
+

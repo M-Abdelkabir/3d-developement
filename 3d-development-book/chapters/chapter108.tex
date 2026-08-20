@@ -1,0 +1,58 @@
+% Chapter 108: Capstone Project: Portfolio Demo
+
+\chapter{Capstone Project: Portfolio Demo}
+\label{chap:capstone_demo}
+
+\section{Introduction}
+Finalize the capstone portfolio demo: polishing, testing, and deployment checklist.
+
+\section{Learning Objectives}
+\begin{itemize}
+	\item Deliver a polished demo with clear documentation and reproducible deployment.
+\end{itemize}
+
+\section{Prerequisites}
+Completed portfolio project with source and build scripts.
+
+\section{Core Concepts (TikZ)}
+\begin{center}
+\begin{tikzpicture}[node distance=1cm,auto]
+	\node[draw,rounded corners] (dev) {Local Test};
+	\node[draw,rounded corners,right=of dev] (ci) {CI};
+	\node[draw,rounded corners,right=of ci] (deploy) {Production};
+	\draw[->] (dev) -- (ci) -- (deploy);
+\end{tikzpicture}
+\end{center}
+
+\section{Detailed Explanation \& Real-World Code Example}
+Checklist items: responsive tests, asset optimization, accessibility checks, and CI deployment flows.
+
+\section{Code Walkthrough}
+Show deployment pipeline example (GitHub Actions or GitLab CI) for static site build and asset uploads.
+
+\section{Common Mistakes / Anti-Patterns}
+Skipping automated tests and manual-only deployment processes.
+
+\section{Performance / Security Considerations}
+Use caching headers, SRI for critical scripts, and secure hosting defaults.
+
+\section{Testing Strategy}
+End-to-end tests combined with Lighthouse and accessibility audits.
+
+\section{Summary}
+A polished demo requires automation, testing, and attention to user experience.
+
+\section{Exercises}
+\begin{enumerate}
+	\item Add CI to the portfolio that builds and deploys on merge.
+\end{enumerate}
+
+\section{Mini-Project}
+Create a CI pipeline that validates builds, runs tests, and deploys the portfolio to a static host.
+
+\section{In-Depth Internals}
+Discuss asset hashing, cache invalidation, and CDN strategies.
+
+\section{Extended Example \& Test}
+Provide sample pipeline YAML and scripts to run local CI emulation.
+

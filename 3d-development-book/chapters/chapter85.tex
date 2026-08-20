@@ -1,0 +1,60 @@
+% Chapter 85: Level of Detail & Mesh Simplification
+
+\chapter{Level of Detail \& Mesh Simplification}
+\label{chap:lod}
+
+\section{Introduction}
+Level-of-detail (LOD) and mesh simplification reduce geometric complexity to save CPU/GPU time while maintaining visual fidelity.
+
+\section{Learning Objectives}
+\begin{itemize}
+	\item Implement mesh simplification algorithms and runtime LOD selection heuristics.
+\end{itemize}
+
+\section{Prerequisites}
+Understanding of mesh representations, vertex attributes, and basic error metrics.
+
+\section{Core Concepts (TikZ)}
+\begin{center}
+\begin{tikzpicture}[node distance=1cm,auto]
+	\node[draw,rounded corners] (high) {High-res Mesh};
+	\node[draw,rounded corners,right=of high] (simpl) {Simplifier};
+	\node[draw,rounded corners,right=of simpl] (lod) {LOD Levels};
+	\draw[->] (high) -- (simpl) -- (lod);
+\end{tikzpicture}
+\end{center}
+
+\section{Detailed Explanation \& Real-World Code Example}
+Discuss quadric error metrics, edge collapse, and view-dependent selection.
+
+\section{Code Walkthrough}
+Show a simple edge-collapse based simplifier and runtime selection by screen-space error.
+
+\section{Common Mistakes / Anti-Patterns}
+\begin{itemize}
+	\item Generating LODs that change silhouette dramatically or flicker between levels.
+\end{itemize}
+
+\section{Performance / Security Considerations}
+Precompute LODs offline where possible; consider streaming lower LODs for remote scenes.
+
+\section{Testing Strategy}
+Visual regression tests and automated silhouette/error metrics across distances.
+
+\section{Summary}
+LOD systems trade geometry fidelity for performance and should be tuned per content.
+
+\section{Exercises}
+\begin{enumerate}
+	\item Implement an edge-collapse simplifier and generate 3 LOD levels for a model.
+\end{enumerate}
+
+\section{Mini-Project}
+Build a runtime LOD selector that picks levels based on screen-space error and distance.
+
+\section{In-Depth Internals}
+Discuss streaming LODs, morphing between levels, and precomputed error metrics.
+
+\section{Extended Example \& Test}
+Provide datasets and scripts to generate LODs and benchmark rendering performance.
+

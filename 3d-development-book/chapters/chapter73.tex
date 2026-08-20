@@ -1,0 +1,61 @@
+% Chapter 73: React Three Fiber Essentials
+
+\chapter{React Three Fiber Essentials}
+\label{chap:r3f_essentials}
+
+\section{Introduction}
+React Three Fiber (R3F) brings declarative 3D to React, simplifying WebGL scene management via hooks and components.
+
+\section{Learning Objectives}
+\begin{itemize}
+	\item Build simple scenes using R3F and understand its reconciliation model.
+	\item Integrate React state with GPU resources safely.
+\end{itemize}
+
+\section{Prerequisites}
+Familiarity with React and basic Three.js concepts.
+
+\section{Core Concepts (TikZ)}
+\begin{center}
+\begin{tikzpicture}[node distance=1cm,auto]
+	\node[draw,rounded corners] (react) {React DOM};
+	\node[draw,rounded corners,right=of react] (r3f) {React Three Fiber};
+	\node[draw,rounded corners,right=of r3f] (three) {Three.js Renderer};
+	\draw[->] (react) -- (r3f) -- (three);
+\end{tikzpicture}
+\end{center}
+
+\section{Detailed Explanation \& Real-World Code Example (JS)}
+Show using `useFrame`, `useLoader`, and component-based meshes for scene construction.
+
+\section{Code Walkthrough}
+Explain lifecycle, cleanup, and resource disposal in R3F components.
+
+\section{Common Mistakes / Anti-Patterns}
+\begin{itemize}
+	\item Creating GPU resources directly inside render functions without cleanup.
+\end{itemize}
+
+\section{Performance / Security Considerations}
+Avoid frequent re-renders; use memoization and `invalidate()` sparingly.
+
+\section{Testing Strategy}
+Unit test component behavior and integration tests for render output snapshots.
+
+\section{Summary}
+R3F simplifies WebGL development by bridging React's declarative model with Three.js power.
+
+\section{Exercises}
+\begin{enumerate}
+	\item Build a small R3F scene with interactive camera controls and dynamic textures.
+\end{enumerate}
+
+\section{Mini-Project}
+Create a small R3F-based asset browser that previews models and materials.
+
+\section{In-Depth Internals}
+Discuss the reconciler, fiber updates, and mapping React props to Three.js objects.
+
+\section{Extended Example \& Test}
+Provide a test harness that loads models and verifies renderable object counts.
+

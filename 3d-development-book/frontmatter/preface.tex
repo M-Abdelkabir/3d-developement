@@ -1,0 +1,55 @@
+% Preface
+
+\chapter*{Preface}
+\addcontentsline{toc}{chapter}{Preface}
+
+\section*{The Philosophy of Modern 3D Development}
+
+Interactive 3D graphics is no longer a specialized niche reserved exclusively for AAA video game studios or Hollywood visual effects teams. Today, 3D development underpins software across medical imaging, autonomous vehicle simulation, scientific visualization, architectural walkthroughs, spatial computing, web applications, and artificial intelligence environments.
+
+However, learning 3D development presents a formidable challenge. The field demands proficiency across diverse disciplines: vector linear algebra, hardware architecture, C++ systems programming, GPU graphics pipelines, 3D modeling topology, physics integration, shader development, and modern high-level web frameworks like Three.js and WebGPU.
+
+This textbook was written to bridge the gap between abstract theory and industry-grade implementation. It provides a comprehensive, rigorous, and unified path from mathematical fundamentals to production-ready interactive 3D systems.
+
+\section*{Structure of this Textbook}
+
+The book is organized into \textbf{XXXII structured parts} comprising \textbf{108 detailed chapters} and \textbf{17 complete hands-on projects}, taking the reader from foundational concepts to advanced multi-disciplinary systems:
+
+\begin{enumerate}
+    \item \textbf{Part I -- Foundations of 3D Development (Ch. 1–3):} What is 3D development, how computers create images, and graphics hardware fundamentals.
+    \item \textbf{Part II -- Programming for 3D (Ch. 4–12):} C++ essentials for graphics, memory and pointers, OOP, RAII, smart pointers, data-oriented programming, file and asset management, debugging, profiling, and build systems.
+    \item \textbf{Part III -- Mathematics for 3D (Ch. 13–17):} Scalars, vectors, matrices, quaternions, projections, plane equations, and bounding volumes.
+    \item \textbf{Part IV -- 3D Geometry and Spatial Data (Ch. 18–20):} Mesh topology, octrees, grids, and bounding volume hierarchies (BVH).
+    \item \textbf{Part V -- Blender Asset Pipeline (Ch. 21–23):} Complete Blender pipeline from modeling and PBR texturing to automation scripting and glTF export.
+    \item \textbf{Part VI -- The Rendering Pipeline \& OpenGL (Ch. 24–28):} Graphics pipeline, rasterization, OpenGL context, VAOs/VBOs, GLSL shaders, textures, samplers, and framebuffers.
+    \item \textbf{Part VII -- PBR and Advanced Lighting (Ch. 29–33):} Lighting models (Phong vs. PBR), Cook–Torrance BRDF, image-based lighting, shadow mapping, and screen-space ambient occlusion.
+    \item \textbf{Part VIII -- Animation and Physics (Ch. 34–36):} Skeletal animation, dual quaternions, collision detection (SAT), and rigid body dynamics.
+    \item \textbf{Part IX -- Engine Architecture (Ch. 37–39):} Entity-component-system (ECS) architecture, multi-threaded task schedulers, and compute shaders for GPU-driven rendering.
+    \item \textbf{Part X -- Ray Tracing and Advanced Techniques (Ch. 40–42):} Hardware-accelerated ray tracing, path tracing with Monte Carlo integration, mesh shaders, and GPU occlusion culling.
+    \item \textbf{Part XI -- Web Stack and WebGPU (Ch. 43–45):} WebGL, Three.js, React Three Fiber, WebGPU architecture with WGSL, and compiling C++ engines to WebAssembly.
+    \item \textbf{Part XII -- AI and 3D Simulation (Ch. 46–48):} Pathfinding (NavMesh \& A*), behavior trees, state machines, digital twins, and physics-informed machine learning.
+    \item \textbf{Part XIII -- Commercial Projects and Engine Capstone (Ch. 49–51):} Designing a production C++ engine, building a complete 3D action game, and optimization/profiling/packaging.
+    \item \textbf{Part XIV -- Extended Rendering Topics (Ch. 52–54):} Advanced rendering techniques, GPU-driven rendering, and post-processing.
+    \item \textbf{Part XV -- Platform Integration \& Deployment (Ch. 55–57):} Cross-platform packaging, continuous integration for 3D projects, and distribution \& licensing.
+    \item \textbf{Part XVI -- Performance \& Profiling (Ch. 58–60):} CPU and memory profiling, GPU profiling, and optimization strategies with case studies.
+    \item \textbf{Part XVII -- Multi-Platform Rendering Backends (Ch. 61–63):} Rendering backend abstractions, cross-API resource management, and command submission/synchronization.
+    \item \textbf{Part XVIII -- Advanced Shading \& Material Systems (Ch. 64–66):} Material system architecture, node-based shading graphs, subsurface scattering, and advanced BRDFs.
+    \item \textbf{Part XIX -- Networked 3D Systems (Ch. 67–69):} Networking fundamentals, multiplayer state synchronization, and networked physics with determinism.
+    \item \textbf{Part XX -- User Interface \& Tools (Ch. 70–72):} UI frameworks for tools, editor integration techniques, and accessibility/UX for 3D applications.
+    \item \textbf{Part XXI -- Web and Frontend 3D Experiences (Ch. 73–75):} React Three Fiber essentials, Three.js advanced patterns, and WebAssembly engine ports.
+    \item \textbf{Part XXII -- Simulation and Physics Advancements (Ch. 76–78):} Advanced simulation techniques, soft bodies and cloth simulation, and real-time fluid rendering.
+    \item \textbf{Part XXIII -- GPU Compute \& Render Passes (Ch. 79–81):} Compute shader patterns, tile-based rendering, and parallel rendering passes.
+    \item \textbf{Part XXIV -- Runtime Tools \& Debugging (Ch. 82–84):} In-engine debugging tools, live shader editing and hot reload, and crash reporting/telemetry.
+    \item \textbf{Part XXV -- Content Optimization \& LOD (Ch. 85–87):} Level of detail, mesh simplification, texture streaming and virtual textures, and mesh compression/serialization.
+    \item \textbf{Part XXVI -- AI, Perception \& Autonomous Agents (Ch. 88–90):} Perception models for agents, navigation meshes and pathfinding, and behavior trees/decision making.
+    \item \textbf{Part XXVII -- Tools for Production Pipelines (Ch. 91–93):} Asset pipelines for production, automation for builds and content, and data validation/quality gates.
+    \item \textbf{Part XXVIII -- Plugins, Extensions \& Editor Tools (Ch. 94–96):} Editor plugins and integration, scripting for editors, and custom exporters/pipelines.
+    \item \textbf{Part XXIX -- Platform-Specific Optimizations (Ch. 97–99):} SIMD and low-level optimizations, platform-specific memory strategies, and power/thermal considerations.
+    \item \textbf{Part XXX -- Platform Toolchains \& Build Systems (Ch. 100–102):} Cross-compilation toolchains, build systems and packaging, and continuous delivery for engines.
+    \item \textbf{Part XXXI -- Case Studies \& Industry Workflows (Ch. 103–105):} Industry case studies covering rendering engines, web 3D platforms, and simulation platforms.
+    \item \textbf{Part XXXII -- Final Projects \& Portfolio (Ch. 106–108):} Three capstone projects — an engine prototype, a web portfolio, and a portfolio demo.
+\end{enumerate}
+
+\section*{Prerequisites}
+
+Readers should possess an introductory-level understanding of object-oriented programming in any language (such as Python, Java, C\#, or C++). No prior knowledge of linear algebra, GPU architecture, Blender, or 3D rendering pipelines is assumed; all mathematical and architectural concepts are developed from first principles.

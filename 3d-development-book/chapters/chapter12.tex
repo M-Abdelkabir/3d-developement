@@ -1,0 +1,235 @@
+% Chapter 12: Build Systems and Engine Deployment
+
+\chapter{Build Systems and Engine Deployment}
+\label{chap:build_systems_and_engine_deployment}
+
+\section{Introduction}
+
+A professional 3D engine software project consists of hundreds of source files, third-party libraries (GLFW, glad, glm, Dear ImGui, \texttt{stb\_image}, Vulkan SDK), shader binaries, and platform-specific windowing code. Compiling such a complex codebase manually using raw terminal compiler flags (\texttt{g++ main.cpp -lGL}) is error-prone, non-portable, and unsustainable.
+
+Modern engine development relies on automated build systems like **CMake** and high-speed build generators like **Ninja**. Furthermore, deployable 3D engines must target multiple platform architectures: Native Desktop (Windows x64, Linux \texttt{x86\_64}, macOS Apple Silicon), Mobile (Android NDK, iOS Metal), and Web browsers via **WebAssembly (WASM)** and **WebGPU** using **Emscripten**. This chapter covers building cross-platform CMake build systems and automated CI/CD engine deployment.
+
+\section{Learning Objectives}
+
+By completing this chapter, you will be able to:
+\begin{itemize}
+    \item Construct modular, production-grade target-based \texttt{CMakeLists.txt} build scripts.
+    \item Manage third-party graphics C++ dependencies cleanly using CMake \texttt{FetchContent} and \texttt{find\_package}.
+    \item Configure cross-compilation toolchains for WebAssembly (Emscripten / WebGPU) and Native Desktop.
+    \item Accelerate clean build times using build caching (\texttt{ccache}) and parallel generator backends (\texttt{Ninja}).
+    \item Structure portable C++ engine target exports for static library link distribution.
+\end{itemize}
+
+\section{Prerequisites}
+
+You should understand compiler toolchains, header inclusion guards, and C++ translation units from Chapters \ref{chap:cpp_fundamentals_for_graphics} and \ref{chap:file_and_asset_management}.
+
+\section{Why This Topic Matters}
+
+A game engine is worthless if it only compiles on one developer's machine. Standardized CMake build targets guarantee that any developer—whether on Windows, Linux, or macOS—can clone the repository and build the full engine with a single command.
+
+\section{Visual Intuition}
+
+The cross-platform compilation matrix powered by CMake and platform toolchains is illustrated below:
+
+\begin{center}
+\begin{tikzpicture}[scale=0.85]
+
+% CMake Central Configuration
+\draw[thick, primaryblue, fill=codebg] (4.5,2.5) rectangle (8.5,4.5);
+\node[above, primaryblue, font=\bfseries] at (6.5,4.5) {CMake Meta-Build System};
+\node[font=\small\bfseries, color=primaryblue] at (6.5, 3.5) {\texttt{CMakeLists.txt}};
+\node[font=\tiny] at (6.5, 2.9) {Target Dependency Graph};
+
+% Platform Target Output Nodes
+\draw[thick, fill=accentorange!20] (0,0) rectangle (3.5,1.5);
+\node[font=\small\bfseries, color=primaryblue] at (1.75, 1.0) {Native Linux / Windows};
+\node[font=\tiny] at (1.75, 0.4) {Vulkan / OpenGL Binary};
+
+\draw[thick, fill=secondaryteal!20] (4.75,0) rectangle (8.25,1.5);
+\node[font=\small\bfseries, color=secondaryteal] at (6.5, 1.0) {WebAssembly (WASM)};
+\node[font=\tiny] at (6.5, 0.4) {Emscripten / WebGPU HTML5};
+
+\draw[thick, fill=boxpurple!20] (9.5,0) rectangle (13.0,1.5);
+\node[font=\small\bfseries, color=primaryblue] at (11.25, 1.0) {macOS / iOS Target};
+\node[font=\tiny] at (11.25, 0.4) {Metal / Cocoa App Bundle};
+
+% Arrows
+\draw[-Stealth, ultra thick, color=primaryblue] (5.5, 2.5) -- (1.75, 1.5) node[midway, left, font=\tiny\bfseries]{GCC / MSVC};
+\draw[-Stealth, ultra thick, color=secondaryteal] (6.5, 2.5) -- (6.5, 1.5) node[midway, right, font=\tiny\bfseries]{emcc Toolchain};
+\draw[-Stealth, ultra thick, color=primaryblue] (7.5, 2.5) -- (11.25, 1.5) node[midway, right, font=\tiny\bfseries]{Clang / Xcode};
+
+\end{tikzpicture}
+\end{center}
+
+\section{Core Concepts}
+
+\begin{definition}[Modern Target-Based CMake]
+Configuring CMake using explicit targets (\texttt{add\_library}, \texttt{add\_executable}) and scoped visibility commands (\texttt{target\_include\_directories(PUBLIC/PRIVATE)}, \texttt{target\_link\_libraries}) instead of global legacy directory variables.
+\end{definition}
+
+\begin{definition}[Cross-Compilation Toolchain File]
+A specialized CMake configuration file (\texttt{emscripten.cmake} or \texttt{android.toolchain.cmake}) that overrides system compilers, target architectures, and standard system header lookup paths for cross-platform target hardware.
+\end{definition}
+
+\section{Mathematical Foundations \& Build Dependency DAGs}
+
+A software build pipeline forms a **Directed Acyclic Graph (DAG)** $G = (V, E)$, where vertices $V$ represent source files and target binaries, and directed edges $E = (u, v)$ represent build dependency rules.
+
+The parallel build speedup ratio $S(p)$ using $p$ CPU cores is bounded by **Amdahl's Law**:
+
+\begin{equation}
+S(p) = \frac{1}{(1 - f) + \frac{f}{p}}
+\label{eq:amdahl_build_speedup}
+\end{equation}
+
+where $f$ is the fraction of independent translation units that can be compiled concurrently in parallel. Modern build tools (Ninja) optimize the topological sorting of graph $G$ to maximize parallel processor utilization ($f \to 1$).
+
+\section{Detailed Technical Explanation}
+
+\subsection{Build Systems Matrix}
+
+\begin{table}[h]
+\centering
+\caption{Comparison of C++ Build Generators and Dependency Managers}
+\label{tab:build_systems}
+\begin{tabular}{llll}
+\toprule
+\textbf{Tool} & \textbf{Category} & \textbf{Primary Advantage} & \textbf{Key Engine Use Case} \\
+\midrule
+\textbf{CMake} & Meta-Build System & De facto industry standard & Cross-platform project config \\
+\textbf{Ninja} & Build Generator & Ultra-fast parallel builds & Micro-second incremental rebuilds \\
+\textbf{FetchContent} & CMake Module & Direct Git dependency fetch & Zero-setup third-party lib builds \\
+\textbf{ccache} & Compiler Cache & Caches compilation artifacts & Fast clean rebuilds \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Complete Code Implementation}
+
+The following production-grade \texttt{CMakeLists.txt} script demonstrates a complete **Modern Target-Based Engine Build System** with automated dependency fetching (GLM, GLFW) and WebAssembly cross-compilation support.
+
+\begin{lstlisting}[language=make, caption={Production Target-Based CMake Build Configuration (\texttt{CMakeLists.txt})}, label={lst:cmake_config}]
+# 1. Minimum Required CMake Version and Project Declaration
+cmake_minimum_required(VERSION 3.20)
+project(Engine3D Masterclass VERSION 1.0.0 LANGUAGES CXX C)
+
+# 2. Modern C++ Standard Configuration
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+# Enable CCompiler Cache (ccache) if available on host machine
+find_program(CCACHE_PROGRAM ccache)
+if(CCACHE_PROGRAM)
+    set(CMAKE_CXX_COMPILER_LAUNCHER ${CCACHE_PROGRAM})
+    message(STATUS "ccache enabled for high-speed compilation caching.")
+endif()
+
+# 3. Third-Party Dependency Management via FetchContent
+include(FetchContent)
+
+# Fetch GLM (OpenGL Mathematics Library)
+message(STATUS "Fetching GLM Mathematics Library...")
+FetchContent_Declare(
+    glm
+    GIT_REPOSITORY https://github.com/g-truc/glm.git
+    GIT_TAG        0.9.9.8
+)
+FetchContent_MakeAvailable(glm)
+
+# 4. Engine Core Library Target Setup
+add_library(EngineCore STATIC
+    src/Engine.cpp
+    src/Renderer.cpp
+    src/AssetManager.cpp
+)
+
+# Set Public Include Directories for Library Consumers
+target_include_directories(EngineCore PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+)
+
+# Link Dependencies to Engine Library
+target_link_libraries(EngineCore PUBLIC glm::glm)
+
+# Enforce Strict Compiler Warning Flags across targets
+if(MSVC)
+    target_compile_options(EngineCore PRIVATE /W4 /WX)
+else()
+    target_compile_options(EngineCore PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+
+# 5. Application Executable Target Setup
+add_executable(EngineApp
+    src/main.cpp
+)
+
+target_link_libraries(EngineApp PRIVATE EngineCore)
+
+# 6. WebAssembly / Emscripten Platform Flags Configuration
+if(EMSCRIPTEN)
+    message(STATUS "Configuring WebAssembly Build Flags...")
+    target_link_options(EngineApp PRIVATE
+        "-sUSE_WEBGPU=1"
+        "-sALLOW_MEMORY_GROWTH=1"
+        "-sWASMER=1"
+        "--shell-file" "${CMAKE_CURRENT_SOURCE_DIR}/web/shell.html"
+    )
+    set_target_properties(EngineApp PROPERTIES SUFFIX ".html")
+endif()
+\end{lstlisting}
+
+\section{Common Mistakes \& Pitfalls}
+
+\begin{commonmistake}[Using Global \texttt{include\_directories} and \texttt{link\_libraries}]
+Using legacy CMake commands (\texttt{include\_directories}) pollutes global compiler flags across all project targets. Always use target-scoped commands (\texttt{target\_include\_directories(Target PUBLIC ...)}).
+\end{commonmistake}
+
+\begin{warning}[Hardcoding Library Paths in Source Repositories]
+Checking binary \texttt{.lib} or \texttt{.a} files directly into version control creates platform conflicts between Windows and Linux. Manage dependencies via CMake \texttt{FetchContent} or package managers (\texttt{vcpkg} / \texttt{conan}).
+\end{warning}
+
+\section{Debugging \& Best Practices}
+
+\begin{debugging}[Inspecting Active CMake Flags]
+Print detailed compile and link commands during build execution by passing verbose flags to Ninja or Make:
+$$\texttt{cmake --build build --verbose}$$
+\end{debugging}
+
+\section{Performance Considerations}
+
+\begin{performance}[Accelerating Incremental Builds with Ninja]
+Default Unix Makefiles regenerate single-threaded dependency trees slowly. Always generate build scripts using Ninja (\texttt{cmake -B build -G Ninja}), which executes fully parallelized multi-core compiles automatically.
+\end{performance}
+
+\section{Summary \& Visual Takeaway}
+
+\begin{summary}[Chapter Key Takeaways]
+\begin{itemize}
+    \item Target-based CMake encapsulates include paths, compiler flags, and dependencies cleanly.
+    \item CMake \texttt{FetchContent} automates third-party library builds across different operating systems.
+    \item Ninja and \texttt{ccache} reduce full engine clean rebuild times by up to $80\%$.
+\end{itemize}
+\end{summary}
+
+\section{Exercises \& Projects}
+
+\begin{exercise}[Adding Compiler Warning Flags]
+Modify the example \texttt{CMakeLists.txt} to add \texttt{-Wconversion} warning flags for Clang and GCC builds.
+\end{exercise}
+
+\begin{project}[Modular Engine Library Structure]
+Refactor a single-file C++ application into a multi-target CMake project containing a shared engine library (\texttt{libEngine.so}) and an executable sandbox application.
+\end{project}
+
+\begin{challenge}[Cross-Compiling to WebAssembly]
+Install the Emscripten SDK (\texttt{emsdk}) and build an HTML5 WebGPU application executable using the toolchain flag \texttt{-DCMAKE\_TOOLCHAIN\_FILE=\$EMSDK/upstream/emscripten/cmake/Modules/Platform/Emscripten.cmake}.
+\end{challenge}
+
+\section{Further Reading}
+
+\begin{itemize}
+    \item Professional CMake: A Practical Guide (Craig Scott).
+    \item Emscripten WebAssembly Toolchain Documentation (\texttt{https://emscripten.org}).
+\end{itemize}

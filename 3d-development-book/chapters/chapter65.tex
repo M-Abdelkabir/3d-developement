@@ -1,0 +1,61 @@
+
+% Chapter 65: Node-Based Shading Graphs
+
+\chapter{Node-Based Shading Graphs}
+\label{chap:node_shading_graphs}
+
+\section{Introduction}
+Node-based shading graphs empower artists to construct complex materials via composable nodes.
+
+\section{Learning Objectives}
+\begin{itemize}
+	\item Implement graph serialization, compilation, and runtime evaluation.
+\end{itemize}
+
+\section{Prerequisites}
+Familiarity with material systems and basic compiler concepts.
+
+\section{Core Concepts (TikZ)}
+\begin{center}
+\begin{tikzpicture}[node distance=0.8cm,auto]
+	\node[draw,rounded corners] (a) {Texture};
+	\node[draw,rounded corners,right=of a] (b) {Multiply};
+	\node[draw,rounded corners,right=of b] (c) {Output};
+	\draw[->] (a) -- (b) -- (c);
+\end{tikzpicture}
+\end{center}
+
+\section{Detailed Explanation \& Real-World Code Example}
+Discuss topological sorting, cycle detection, and evaluation order.
+
+\section{Code Walkthrough}
+Show building an execution list from a DAG of nodes.
+
+\section{Common Mistakes / Anti-Patterns}
+\begin{itemize}
+	\item Allowing cycles in the graph without proper detection.
+\end{itemize}
+
+\section{Performance / Security Considerations}
+Minimize per-frame allocations and pre-compile constant subgraphs.
+
+\section{Testing Strategy}
+Unit test node implementations and graph serialization round-trips.
+
+\section{Summary}
+Node graphs combine flexibility with runtime complexity that must be managed.
+
+\section{Exercises}
+\begin{enumerate}
+	\item Implement multiply and add nodes and serialize a small graph.
+\end{enumerate}
+
+\section{Mini-Project}
+Build a simple node editor that outputs a serialized graph and a runtime evaluator.
+
+\section{In-Depth Internals}
+Discuss memory pooling for node data and GPU code generation.
+
+\section{Extended Example \& Test}
+Provide serialized graphs and test cases validating numerical results.
+

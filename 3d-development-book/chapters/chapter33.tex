@@ -1,0 +1,39 @@
+% Chapter 33: Rigid Body Dynamics & Impulse Resolution
+
+\chapter{Rigid Body Dynamics \& Impulse Resolution}
+\label{chap:rigid_body_dynamics}
+
+\section{Introduction}
+
+Detecting a collision (Chapter \ref{chap:collision_detection_sat}) tells us *where* objects intersect. **Rigid Body Dynamics** dictates *how* objects respond—bouncing off one another, spinning, or coming to a rest due to friction and gravity.
+
+This chapter covers Newton-Euler equations of motion, mass moments of inertia tensors, linear vs. angular momentum, and impulse-based constraint resolution.
+
+\section{Learning Objectives}
+
+By completing this chapter, you will be able to:
+\begin{itemize}
+    \item Integrate linear velocity and acceleration using Verlet or Euler integration.
+    \item Compute 3D Inertia Tensors for spheres, boxes, and cylinders.
+    \item Calculate physical collision impulses ($j$) incorporating restitution ($e$) and friction ($\mu$).
+    \item Implement a rigid body physics step loop in C++17.
+\end{itemize}
+
+\section{Core Concepts \& Mathematics}
+
+\begin{definition}[Collision Impulse Formula]
+When two rigid bodies collide at point $P$ with relative velocity $v_{rel}$ and normal $n$, the linear impulse scalar $j$ is calculated as:
+\begin{equation}
+j = \frac{-(1 + e) (v_{rel} \cdot n)}{\frac{1}{m_A} + \frac{1}{m_B} + \left( I_A^{-1}(r_A \times n) \times r_A \right) \cdot n + \left( I_B^{-1}(r_B \times n) \times r_B \right) \cdot n}
+\end{equation}
+Where $e$ is the coefficient of restitution ($0 = $ clay, $1 = $ rubber ball), and $I^{-1}$ is the world-space inverse inertia tensor.
+\end{definition}
+
+\section{Summary \& Takeaways}
+
+\begin{summary}[Chapter Key Takeaways]
+\begin{itemize}
+    \item Physical motion requires tracking both Linear state (Position, Velocity, Mass) and Angular state (Orientation, Angular Velocity, Inertia Tensor).
+    \item Impulses instantaneously alter velocity to satisfy physical non-penetration constraints.
+\end{itemize}
+\end{summary}

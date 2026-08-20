@@ -1,0 +1,60 @@
+% Chapter 86: Texture Streaming & Virtual Textures
+
+\chapter{Texture Streaming \& Virtual Textures}
+\label{chap:texture_streaming}
+
+\section{Introduction}
+Texture streaming and virtual texturing allow using very large textures by loading tiles on-demand and caching them.
+
+\section{Learning Objectives}
+\begin{itemize}
+	\item Implement tile-based virtual textures and streaming heuristics to reduce memory usage.
+\end{itemize}
+
+\section{Prerequisites}
+Familiarity with texture formats, sampling, and cache-friendly memory layouts.
+
+\section{Core Concepts (TikZ)}
+\begin{center}
+\begin{tikzpicture}[node distance=1cm,auto]
+	\node[draw,rounded corners] (world) {Virtual Texture Space};
+	\node[draw,rounded corners,right=of world] (cache) {Tile Cache};
+	\node[draw,rounded corners,right=of cache] (gpu) {GPU Sampler};
+	\draw[->] (world) -- (cache) -- (gpu);
+\end{tikzpicture}
+\end{center}
+
+\section{Detailed Explanation \& Real-World Code Example}
+Discuss page tables, indirection textures, and streaming eviction policies.
+
+\section{Code Walkthrough}
+Show a simple page table update and tile upload logic.
+
+\section{Common Mistakes / Anti-Patterns}
+\begin{itemize}
+	\item Uploading tiles synchronously on the render thread causing stalls.
+\end{itemize}
+
+\section{Performance / Security Considerations}
+Tune tile sizes for cache efficiency; validate input to avoid malformed tile data.
+
+\section{Testing Strategy}
+Simulate memory limits and network latency for streamed tiles; measure cache hit rates.
+
+\section{Summary}
+Virtual textures enable high-detail surfaces by streaming only visible tiles at runtime.
+
+\section{Exercises}
+\begin{enumerate}
+	\item Implement a simple virtual texture system with a fixed-size tile cache.
+\end{enumerate}
+
+\section{Mini-Project}
+Create a texture streaming demo that visualizes cache hits, misses, and evictions.
+
+\section{In-Depth Internals}
+Discuss indirection mapping, multi-resolution tiles, and compression techniques.
+
+\section{Extended Example \& Test}
+Provide a test harness that stresses streaming under camera motion and reports metrics.
+

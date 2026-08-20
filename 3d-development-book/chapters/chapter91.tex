@@ -1,0 +1,60 @@
+% Chapter 91: Asset Pipelines for Production
+
+\chapter{Asset Pipelines for Production}
+\label{chap:asset_pipelines_production}
+
+\section{Introduction}
+Production asset pipelines automate ingestion, validation, conversion, and distribution of content at scale.
+
+\section{Learning Objectives}
+\begin{itemize}
+	\item Design robust pipelines with validation, caching, and incremental processing.
+\end{itemize}
+
+\section{Prerequisites}
+Familiarity with build systems, scripting, and asset formats.
+
+\section{Core Concepts (TikZ)}
+\begin{center}
+\begin{tikzpicture}[node distance=1cm,auto]
+	\node[draw,rounded corners] (ingest) {Ingest};
+	\node[draw,rounded corners,right=of ingest] (process) {Processing};
+	\node[draw,rounded corners,right=of process] (store) {Storage/Cache};
+	\draw[->] (ingest) -- (process) -- (store);
+\end{tikzpicture}
+\end{center}
+
+\section{Detailed Explanation \& Real-World Code Example}
+Discuss dependency graphs, incremental builds, and content validation strategies.
+
+\section{Code Walkthrough}
+Show sample pipeline tasks with caching keys and parallel processing.
+
+\section{Common Mistakes / Anti-Patterns}
+\begin{itemize}
+	\item Reprocessing unchanged assets due to poor cache key design.
+\end{itemize}
+
+\section{Performance / Security Considerations}
+Ensure reproducible builds, secure handling of third-party assets, and access controls.
+
+\section{Testing Strategy}
+Automate validation tests and sample exports across target platforms.
+
+\section{Summary}
+Scalable asset pipelines reduce iteration time and ensure content quality at scale.
+
+\section{Exercises}
+\begin{enumerate}
+	\item Implement a simple pipeline that converts source assets into runtime-ready bundles with caching.
+\end{enumerate}
+
+\section{Mini-Project}
+Build an asset pipeline that supports incremental builds and parallel task execution.
+
+\section{In-Depth Internals}
+Discuss dependency hashing, content-addressable storage, and failure recovery.
+
+\section{Extended Example \& Test}
+Provide sample assets and pipeline tasks with CI integration for validation.
+

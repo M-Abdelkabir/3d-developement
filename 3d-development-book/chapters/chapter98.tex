@@ -1,0 +1,60 @@
+% Chapter 98: Platform-Specific Memory Strategies
+
+\chapter{Platform-Specific Memory Strategies}
+\label{chap:memory_strategies}
+
+\section{Introduction}
+Memory strategies and allocator designs greatly influence performance and fragmentation on different platforms.
+
+\section{Learning Objectives}
+\begin{itemize}
+	\item Design allocators and pools tuned for real-time constraints and platform limits.
+\end{itemize}
+
+\section{Prerequisites}
+Understanding of heap management, fragmentation, and cache behavior.
+
+\section{Core Concepts (TikZ)}
+\begin{center}
+\begin{tikzpicture}[node distance=1cm,auto]
+	\node[draw,rounded corners] (alloc) {Allocator};
+	\node[draw,rounded corners,right=of alloc] (pool) {Pool/Region};
+	\node[draw,rounded corners,right=of pool] (platform) {Platform Constraints};
+	\draw[->] (alloc) -- (pool) -- (platform);
+\end{tikzpicture}
+\end{center}
+
+\section{Detailed Explanation \& Real-World Code Example}
+Discuss stack allocators, pool allocators, slab allocators, and platform-specific constraints like memory alignment.
+
+\section{Code Walkthrough}
+Show a simple arena allocator and a fixed-size pool for frequently used objects.
+
+\section{Common Mistakes / Anti-Patterns}
+\begin{itemize}
+	\item Using general-purpose allocators for many small transient objects causing fragmentation.
+\end{itemize}
+
+\section{Performance / Security Considerations}
+Consider guard pages, ASAN/UBSAN compatibility, and determinism of allocation time.
+
+\section{Testing Strategy}
+Measure allocation latency, fragmentation over time, and memory usage under representative workloads.
+
+\section{Summary}
+Appropriate allocator selection reduces fragmentation and improves predictability in real-time systems.
+
+\section{Exercises}
+\begin{enumerate}
+	\item Implement a simple arena allocator and benchmark allocation/deallocation costs.
+\end{enumerate}
+
+\section{Mini-Project}
+Create a profiling tool that visualizes allocator usage and fragmentation over time.
+
+\section{In-Depth Internals}
+Discuss virtual memory behaviors, NUMA effects, and platform-specific APIs.
+
+\section{Extended Example \& Test}
+Provide allocator implementations and benchmarks to compare strategies.
+

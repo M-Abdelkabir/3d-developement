@@ -1,0 +1,60 @@
+% Chapter 84: Crash Reporting & Telemetry
+
+\chapter{Crash Reporting \& Telemetry}
+\label{chap:crash_telemetry}
+
+\section{Introduction}
+Crash reporting and telemetry provide telemetry for diagnostics while respecting privacy and minimizing runtime impact.
+
+\section{Learning Objectives}
+\begin{itemize}
+	\item Collect actionable crash reports and safe telemetry while protecting user privacy.
+\end{itemize}
+
+\section{Prerequisites}
+Knowledge of logging, crash hooks, and data protection principles.
+
+\section{Core Concepts (TikZ)}
+\begin{center}
+\begin{tikzpicture}[node distance=1cm,auto]
+	\node[draw,rounded corners] (app) {Application};
+	\node[draw,rounded corners,right=of app] (collector) {Crash Collector};
+	\node[draw,rounded corners,right=of collector] (server) {Telemetry Server};
+	\draw[->] (app) -- (collector) -- (server);
+\end{tikzpicture}
+\end{center}
+
+\section{Detailed Explanation \& Real-World Code Example}
+Discuss minidumps, safe collection in signal handlers, and batching telemetry uploads.
+
+\section{Code Walkthrough}
+Show safe crash hook installation and asynchronous upload with retries.
+
+\section{Common Mistakes / Anti-Patterns}
+\begin{itemize}
+	\item Sending raw user data without anonymization or consent.
+\end{itemize}
+
+\section{Performance / Security Considerations}
+Avoid blocking critical paths; encrypt telemetry in transit and at rest.
+
+\section{Testing Strategy}
+Simulate crashes and verify reports are complete, anonymized, and safely uploaded.
+
+\section{Summary}
+Good crash reporting balances diagnostic value and user privacy while being robust to failures.
+
+\section{Exercises}
+\begin{enumerate}
+	\item Implement a safe crash collector that generates a condensed minidump.
+\end{enumerate}
+
+\section{Mini-Project}
+Create a telemetry pipeline that anonymizes, batches, and uploads diagnostic data with consent toggles.
+
+\section{In-Depth Internals}
+Discuss symbolication, stack unwinding, and cross-platform differences in crash handling.
+
+\section{Extended Example \& Test}
+Provide a test harness that triggers controlled crashes and validates report contents.
+

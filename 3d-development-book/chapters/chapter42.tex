@@ -1,0 +1,28 @@
+% Chapter 42: Compiling C++ Engines to WebAssembly (Emscripten)
+
+\chapter{Compiling C++ Engines to WebAssembly}
+\label{chap:emscripten_wasm}
+
+\section{Introduction}
+
+What if you have spent years building a multi-million-line C++ game engine, and want to target the browser without rewriting the entire codebase in JavaScript? 
+
+**Emscripten** is an LLVM-based compiler toolchain that compiles C/C++ code into **WebAssembly (WASM)**—a low-level binary instruction format running at near-native execution speeds inside modern browser sandboxes.
+
+\section{Learning Objectives}
+
+By completing this chapter, you will be able to:
+\begin{itemize}
+    \item Configure CMake to cross-compile C++ code using the Emscripten SDK (\texttt{emcc}).
+    \item Bind C++ classes to JavaScript APIs using \texttt{embind}.
+    \item Map OpenGL ES calls in C++ directly to WebGL2 in the browser using \texttt{-s USE\_WEBGL2=1}.
+\end{itemize}
+
+\section{Summary \& Takeaways}
+
+\begin{summary}[Chapter Key Takeaways]
+\begin{itemize}
+    \item Emscripten cross-compiles native C++17/20 code into WebAssembly (WASM) binary files.
+    \item Native C++ OpenGL calls are automatically translated into WebGL/WebGPU calls in the browser.
+\end{itemize}
+\end{summary}

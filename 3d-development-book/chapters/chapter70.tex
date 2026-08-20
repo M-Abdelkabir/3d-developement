@@ -1,0 +1,61 @@
+% Chapter 70: UI Frameworks for Tools
+
+\chapter{UI Frameworks for Tools}
+\label{chap:ui_frameworks}
+
+\section{Introduction}
+This chapter surveys UI frameworks used for game and content tools: ImGui, Qt, web UIs, and custom solutions.
+
+\section{Learning Objectives}
+\begin{itemize}
+	\item Compare lightweight immediate-mode UIs and heavyweight retained UIs.
+	\item Integrate tool UIs with engine data models.
+\end{itemize}
+
+\section{Prerequisites}
+Familiarity with application event loops and basic GUI concepts.
+
+\section{Core Concepts (TikZ)}
+\begin{center}
+\begin{tikzpicture}[node distance=1cm,auto]
+	\node[draw,rounded corners] (app) {Tool App};
+	\node[draw,rounded corners,right=of app] (ui) {UI Framework};
+	\node[draw,rounded corners,right=of ui] (data) {Engine Data};
+	\draw[->] (app) -- (ui) -- (data);
+\end{tikzpicture}
+\end{center}
+
+\section{Detailed Explanation \& Real-World Code Example}
+Discuss embedding ImGui in an editor or using Qt for complex inspectors.
+
+\section{Code Walkthrough}
+Show integration points: event pumping, data binding, and threading considerations.
+
+\section{Common Mistakes / Anti-Patterns}
+\begin{itemize}
+	\item Blocking the UI thread with heavy loads; avoid long synchronous operations.
+\end{itemize}
+
+\section{Performance / Security Considerations}
+Consider responsiveness, accessibility, and plugin safety when exposing scripting.
+
+\section{Testing Strategy}
+Automate UI actions with headless modes or integration tests where possible.
+
+\section{Summary}
+Choose a UI framework that balances developer productivity and runtime integration needs.
+
+\section{Exercises}
+\begin{enumerate}
+	\item Embed ImGui into a small app and expose engine properties for editing.
+\end{enumerate}
+
+\section{Mini-Project}
+Build a simple asset inspector that supports drag-and-drop and live previews.
+
+\section{In-Depth Internals}
+Discuss input handling, focus management, and efficient repaint strategies.
+
+\section{Extended Example \& Test}
+Provide sample integrations and tests for common UI interactions.
+

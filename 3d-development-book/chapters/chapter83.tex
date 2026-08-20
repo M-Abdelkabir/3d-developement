@@ -1,0 +1,61 @@
+% Chapter 83: Live Shader Editing & Hot Reload
+
+\chapter{Live Shader Editing \& Hot Reload}
+\label{chap:live_shader_edit}
+
+\section{Introduction}
+Live shader editing and hot-reload enable iteration by updating shader code at runtime safely and efficiently.
+
+\section{Learning Objectives}
+\begin{itemize}
+	\item Implement shader compilation on change and hot-swap shader programs.
+	\item Provide fallbacks and rollback on compile errors.
+\end{itemize}
+
+\section{Prerequisites}
+Understanding of shader compilation, pipeline states, and resource binding.
+
+\section{Core Concepts (TikZ)}
+\begin{center}
+\begin{tikzpicture}[node distance=1cm,auto]
+	\node[draw,rounded corners] (watcher) {File Watcher};
+	\node[draw,rounded corners,right=of watcher] (compiler) {Shader Compiler};
+	\node[draw,rounded corners,right=of compiler] (runtime) {Runtime Swap};
+	\draw[->] (watcher) -- (compiler) -- (runtime);
+\end{tikzpicture}
+\end{center}
+
+\section{Detailed Explanation \& Real-World Code Example}
+Discuss safe compile pipelines, validation, and synchronized resource updates.
+
+\section{Code Walkthrough}
+Show code to detect file changes, compile to SPIR-V/WGSL, and atomically swap pipelines.
+
+\section{Common Mistakes / Anti-Patterns}
+\begin{itemize}
+	\item Hot-swapping without validation leading to crashes or GPU lockups.
+\end{itemize}
+
+\section{Performance / Security Considerations}
+Sandbox shader compilation and limit live edits in production builds.
+
+\section{Testing Strategy}
+Use automated shader tests and fallback checks to ensure robustness.
+
+\section{Summary}
+Hot-reload dramatically improves iteration when implemented with compile-time checks and safe swap paths.
+
+\section{Exercises}
+\begin{enumerate}
+	\item Implement a file-watcher that recompiles shaders and swaps pipelines safely.
+\end{enumerate}
+
+\section{Mini-Project}
+Create a live-shader editor that shows compile errors inline and supports rollback.
+
+\section{In-Depth Internals}
+Discuss pipeline cache warming, reflection for binding updates, and descriptor set compatibility.
+
+\section{Extended Example \& Test}
+Provide a demo editor and tests that ensure shader swaps don't break running frames.
+

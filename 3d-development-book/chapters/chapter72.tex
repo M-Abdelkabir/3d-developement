@@ -1,0 +1,61 @@
+% Chapter 72: Accessibility & UX for 3D Applications
+
+\chapter{Accessibility \& UX for 3D Applications}
+\label{chap:accessibility_ux}
+
+\section{Introduction}
+Designing accessible and usable 3D applications improves reach and user satisfaction.
+
+\section{Learning Objectives}
+\begin{itemize}
+	\item Apply accessibility principles to 3D UI and controls.
+	\item Design input abstractions for diverse user needs.
+\end{itemize}
+
+\section{Prerequisites}
+Familiarity with UI design patterns and input devices.
+
+\section{Core Concepts (TikZ)}
+\begin{center}
+\begin{tikzpicture}[node distance=1cm,auto]
+	\node[draw,rounded corners] (user) {User};
+	\node[draw,rounded corners,right=of user] (input) {Input Abstraction};
+	\node[draw,rounded corners,right=of input] (ui) {Accessible UI};
+	\draw[->] (user) -- (input) -- (ui);
+\end{tikzpicture}
+\end{center}
+
+\section{Detailed Explanation \& Real-World Code Example}
+Discuss remappable controls, scalable UI layouts, and assistive features.
+
+\section{Code Walkthrough}
+Show sample input abstraction layer and UI scaling code.
+
+\section{Common Mistakes / Anti-Patterns}
+\begin{itemize}
+	\item Assuming mouse/keyboard-only users; support touch and gamepad.
+\end{itemize}
+
+\section{Performance / Security Considerations}
+Accessibility features should not introduce heavy performance penalties; test under low-end hardware.
+
+\section{Testing Strategy}
+Include accessibility audits and manual testing with alternative input devices.
+
+\section{Summary}
+Accessibility is integral to UX and should be considered from the start.
+
+\section{Exercises}
+\begin{enumerate}
+	\item Implement remappable controls and a high-contrast UI theme.
+\end{enumerate}
+
+\section{Mini-Project}
+Create an accessibility mode that supports alternative input and display options.
+
+\section{In-Depth Internals}
+Discuss input mapping, localization, and support for assistive technologies.
+
+\section{Extended Example \& Test}
+Provide test scenarios and scripts simulating various accessibility needs.
+

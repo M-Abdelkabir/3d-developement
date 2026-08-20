@@ -1,0 +1,55 @@
+% Chapter 32: Collision Detection (Separating Axis Theorem - SAT)
+
+\chapter{Collision Detection (Separating Axis Theorem)}
+\label{chap:collision_detection_sat}
+
+\section{Introduction}
+
+Physics engines and game interaction systems rely on fast, robust collision detection algorithms. While Chapter \ref{chap:plane_equations_and_intersections} covered basic AABB and Sphere checks, arbitrary oriented 3D convex shapes (OBBs, Pyramids, Polyhedra) require a more generalized mathematical framework: the **Separating Axis Theorem (SAT)**.
+
+\section{Learning Objectives}
+
+By completing this chapter, you will be able to:
+\begin{itemize}
+    \item Understand the core mathematical principle of the Separating Axis Theorem.
+    \item Test 2D and 3D convex polygons for overlap.
+    \item Compute the Minimum Translation Vector (MTV) to resolve collisions.
+    \item Implement an OBB-OBB collision solver in C++17.
+\end{itemize}
+
+\section{Core Concepts \& Mathematics}
+
+\begin{definition}[Separating Axis Theorem (SAT)]
+Two convex shapes do NOT collide if there exists at least one 1D line (axis) upon which the projections of the two shapes do not overlap.
+For two 3D Oriented Bounding Boxes (OBBs), there are exactly **15 potential separating axes** to test:
+- 3 face normals of Box A.
+- 3 face normals of Box B.
+- 9 cross products of an edge from A with an edge from B ($A_i \times B_j$).
+\end{definition}
+
+\section{Code Implementation}
+
+\begin{lstlisting}[language=C++, caption={C++17 1D Projection Overlap Test for SAT}, label={lst:cpp_sat}]
+#include <cmath>
+#include <algorithm>
+
+struct Projection {
+    float min, max;
+    bool Overlaps(const Projection& other) const {
+        return !(min > other.max || other.min > max);
+    }
+    float GetOverlap(const Projection& other) const {
+        return std::min(max, other.max) - std::max(min, other.min);
+    }
+};
+\end{lstlisting}
+
+\section{Summary \& Takeaways}
+
+\begin{summary}[Chapter Key Takeaways]
+\begin{itemize}
+    \item SAT works for any convex 2D or 3D geometry.
+    \item Finding a single non-overlapping projection axis immediately proves the objects are not colliding (early exit).
+    \item The axis with the smallest overlap magnitude defines the Minimum Translation Vector (MTV).
+\end{itemize}
+\end{summary}

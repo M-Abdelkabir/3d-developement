@@ -1,0 +1,60 @@
+% Chapter 94: Editor Plugins & Integration
+
+\chapter{Editor Plugins \& Integration}
+\label{chap:editor_plugins}
+
+\section{Introduction}
+Editor plugins extend DCC tools and editors to streamline workflows and expose custom functionality to artists and engineers.
+
+\section{Learning Objectives}
+\begin{itemize}
+	\item Architect plugins for Blender, Maya, and engine editors with stable APIs.
+\end{itemize}
+
+\section{Prerequisites}
+Familiarity with the target editor's scripting API and plugin lifecycle.
+
+\section{Core Concepts (TikZ)}
+\begin{center}
+\begin{tikzpicture}[node distance=1cm,auto]
+	\node[draw,rounded corners] (editor) {Editor};
+	\node[draw,rounded corners,right=of editor] (plugin) {Plugin};
+	\node[draw,rounded corners,right=of plugin] (service) {Engine/Service};
+	\draw[->] (editor) -- (plugin) -- (service);
+\end{tikzpicture}
+\end{center}
+
+\section{Detailed Explanation \& Real-World Code Example}
+Discuss packaging, API compatibility, and UI integration patterns for common DCC tools.
+
+\section{Code Walkthrough}
+Show a minimal Blender add-on that exports selected objects to a custom format.
+
+\section{Common Mistakes / Anti-Patterns}
+\begin{itemize}
+	\item Directly accessing internal editor state without using public APIs—fragile across versions.
+\end{itemize}
+
+\section{Performance / Security Considerations}
+Isolate plugins to avoid crashing the host editor; validate inputs and avoid blocking operations.
+
+\section{Testing Strategy}
+Automate plugin tests where possible and validate compatibility across editor versions.
+
+\section{Summary}
+Well-architected plugins boost productivity and integrate cleanly with pipelines.
+
+\section{Exercises}
+\begin{enumerate}
+	\item Write a Blender plugin that batch-exports selected objects with metadata.
+\end{enumerate}
+
+\section{Mini-Project}
+Create a cross-tool exporter that integrates with both a DCC and the engine's import pipeline.
+
+\section{In-Depth Internals}
+Discuss plugin registration, versioning, and backward compatibility strategies.
+
+\section{Extended Example \& Test}
+Provide plugin code and tests for common workflows and edge cases.
+

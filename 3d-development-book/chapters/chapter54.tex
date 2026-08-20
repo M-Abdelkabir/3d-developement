@@ -1,0 +1,64 @@
+
+% Chapter 54: Texture Workflows & PBR Authoring
+
+\chapter{Texture Workflows \& PBR Authoring}
+\label{chap:texture_workflows}
+
+\section{Introduction}
+Best practices for authoring PBR textures, packing channels, and optimizing runtime usage.
+
+\section{Learning Objectives}
+\begin{itemize}
+	\item Understand albedo/normal/ORM packing and texture atlasing.
+	\item Learn compression and mipmap strategies for performance.
+\end{itemize}
+
+\section{Prerequisites}
+Familiarity with material concepts and basic image editing.
+
+\section{Core Concepts (TikZ)}
+\begin{center}
+\begin{tikzpicture}[node distance=1cm,auto]
+	\node[draw,rounded corners] (albedo) {Albedo};
+	\node[draw,rounded corners,right=of albedo] (orm) {ORM (Occlusion, Roughness, Metallic)};
+	\draw[->] (albedo) -- (orm);
+\end{tikzpicture}
+\end{center}
+
+\section{Detailed Explanation \& Real-World Code Example}
+\begin{lstlisting}[language=,caption={Example: packing ORM into a single texture}]
+// R = Occlusion, G = Roughness, B = Metallic
+vec3 orm = vec3(occlusion, roughness, metallic);
+\end{lstlisting}
+
+\section{Code Walkthrough}
+Discuss texture formats (RGBA8, BC5, BC7) and when to use each.
+
+\section{Common Mistakes / Anti-Patterns}
+\begin{itemize}
+	\item Using high-resolution textures unnecessarily.
+\end{itemize}
+
+\section{Performance / Security Considerations}
+Use compressed textures for GPU memory savings; pre-process textures offline.
+
+\section{Testing Strategy}
+Visual checks, automated sampling tests, and color-space validation.
+
+\section{Summary}
+Texture workflows are critical for both visual fidelity and runtime efficiency.
+
+\section{Exercises}
+\begin{enumerate}
+	\item Create a packed ORM texture from separate source maps.
+\end{enumerate}
+
+\section{Mini-Project}
+Build a small tooling script to automate ORM packing and mipmap generation.
+
+\section{In-Depth Internals}
+Discuss texture compression artifacts and GPU sampler behavior.
+
+\section{Extended Example \& Test}
+Include a script and sample inputs with expected outputs for regression testing.
+

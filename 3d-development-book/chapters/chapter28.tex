@@ -1,0 +1,145 @@
+% Chapter 28: Image-Based Lighting (IBL)
+
+\chapter{Image-Based Lighting (IBL)}
+\label{chap:image_based_lighting}
+
+\section{Introduction}
+
+In Chapter \ref{chap:the_cook_torrance_brdf}, we calculated PBR light using analytical point light sources. However, in the real world, light does not come from a single infinitely tiny point. Light reflects off every building, cloud, tree, and surface in an environment. 
+
+**Image-Based Lighting (IBL)** captures an entire environment by projecting a $360^\circ$ high dynamic range (HDR) photograph onto a skybox cubemap, treating every single pixel of that image as an individual emitter of light. This chapter covers pre-filtering HDR environment maps into Irradiance Cubemaps and Prefiltered Specular Maps to enable real-time PBR global ambient illumination.
+
+\section{Learning Objectives}
+
+By completing this chapter, you will be able to:
+\begin{itemize}
+    \item Understand how HDR (High Dynamic Range) environment maps represent real-world lighting intensities.
+    \item Differentiate between Diffuse Irradiance and Specular Reflection Environment Maps.
+    \item Solve the rendering equation integral for ambient light using Spherical Harmonics and Importance Sampling.
+    \item Pre-compute a Split-Sum Approximation lookup texture (BRDF LUT) for PBR shaders.
+\end{itemize}
+
+\section{Prerequisites}
+
+You should understand the Cook-Torrance BRDF from Chapter \ref{chap:the_cook_torrance_brdf} and Cubemaps from Chapter \ref{chap:textures_and_framebuffers}.
+
+\section{Why This Topic Matters}
+
+Without IBL, metallic objects in PBR look completely broken. Because metals have zero diffuse light, a gold sphere lit only by a point light in a dark room will look like a flat black ball with one shiny yellow dot on it. With IBL, the gold sphere accurately reflects the surrounding room, capturing realistic ambient reflections.
+
+\section{Visual Intuition}
+
+The division of IBL into Diffuse Irradiance and Specular Environment Maps is illustrated below:
+
+\begin{center}
+\begin{tikzpicture}[scale=1.1]
+
+% HDR Source Map
+\draw[thick, primaryblue, fill=codebg] (0, 1.5) rectangle (3, 3.5);
+\node[above, primaryblue, font=\bfseries] at (1.5, 3.5) {Equirectangular HDR Map};
+\node[font=\tiny] at (1.5, 2.5) {360° Environment Photo};
+
+% Split paths
+\draw[-Stealth, ultra thick, accentorange] (3.1, 2.5) -- (4.9, 3.5);
+\draw[-Stealth, ultra thick, secondaryteal] (3.1, 2.5) -- (4.9, 1.5);
+
+% Diffuse Path
+\draw[thick, accentorange, fill=accentorange!10] (5, 3) rectangle (8.5, 4.2);
+\node[font=\small\bfseries] at (6.75, 3.8) {1. Diffuse Irradiance Map};
+\node[font=\tiny] at (6.75, 3.3) {Convolved blurred cubemap ($N$ direction)};
+
+% Specular Path
+\draw[thick, secondaryteal, fill=secondaryteal!10] (5, 0.8) rectangle (8.5, 2.0);
+\node[font=\small\bfseries] at (6.75, 1.6) {2. Specular Prefilter Map};
+\node[font=\tiny] at (6.75, 1.1) {Mipmapped reflection map (Roughness)};
+
+\end{tikzpicture}
+\end{center}
+
+\section{Core Concepts}
+
+\begin{definition}[Diffuse Irradiance Map]
+A heavily blurred version of the environment map. For a given surface normal $N$, it integrates all light arriving from the hemisphere surrounding $N$, providing realistic ambient diffuse color.
+\end{definition}
+
+\begin{definition}[Split-Sum Approximation]
+Epic Games introduced the Split-Sum approximation to solve the specular IBL integral in real-time by splitting it into two independent pre-computed parts:
+1. **Prefiltered Environment Map:** A cubemap stored at multiple mipmap levels, where each mip level is blurred according to surface roughness.
+2. **BRDF Integration LUT:** A 2D lookup texture that stores the scale and bias for the Fresnel component based on $N \cdot V$ and Roughness.
+\end{definition}
+
+\section{Detailed Technical Explanation}
+
+\subsection{Sampling Equirectangular HDR Images}
+
+HDR images (typically `.hdr` or `.exr`) use 32-bit floating-point numbers per channel instead of 8-bit integers, allowing pixels representing the Sun to store values like $100.0$ while sky pixels store $1.0$.
+To map a 3D unit direction vector $V = (x,y,z)$ to 2D equirectangular UV coordinates $(\theta, \phi)$:
+\begin{equation}
+u = \frac{\text{atan2}(z, x)}{2\pi} + 0.5, \quad v = \frac{\text{asin}(y)}{\pi} + 0.5
+\end{equation}
+
+\section{Complete Code Implementation}
+
+\begin{lstlisting}[language=C++, caption={GLSL Diffuse Irradiance Convolution Shader}, label={lst:glsl_irradiance}]
+#version 460 core
+
+out vec4 FragColor;
+in vec3 vWorldPos;
+
+uniform samplerCube environmentMap;
+
+const float PI = 3.14159265359;
+
+void main() {
+    // The world position on the unit sphere acts as the Normal N
+    vec3 N = normalize(vWorldPos);
+    
+    vec3 irradiance = vec3(0.0);
+    
+    // Tangent space calculation
+    vec3 up    = vec3(0.0, 1.0, 0.0);
+    vec3 right = normalize(cross(up, N));
+    up         = normalize(cross(N, right));
+    
+    float sampleDelta = 0.025;
+    float nrSamples = 0.0;
+    
+    // Riemann sum integration over hemisphere
+    for (float phi = 0.0; phi < 2.0 * PI; phi += sampleDelta) {
+        for (float theta = 0.0; theta < 0.5 * PI; theta += sampleDelta) {
+            // Spherical coordinates to Cartesian (in tangent space)
+            vec3 tangentSample = vec3(sin(theta) * cos(phi),  sin(theta) * sin(phi), cos(theta));
+            // Tangent space to World space
+            vec3 sampleVec = tangentSample.x * right + tangentSample.y * up + tangentSample.z * N;
+            
+            irradiance += texture(environmentMap, sampleVec).rgb * cos(theta) * sin(theta);
+            nrSamples++;
+        }
+    }
+    
+    irradiance = PI * irradiance * (1.0 / float(nrSamples));
+    FragColor = vec4(irradiance, 1.0);
+}
+\end{lstlisting}
+
+\section{Summary \& Key Takeaways}
+
+\begin{summary}[Chapter Key Takeaways]
+\begin{itemize}
+    \item IBL treats an entire $360^\circ$ HDR photograph as a massive light source.
+    \item Diffuse ambient light is calculated by convolving an Irradiance Cubemap.
+    \item Specular ambient light uses Epic Games' Split-Sum approximation (Prefiltered Mipmaps + 2D BRDF LUT).
+    \item IBL is essential for realistic PBR metal reflections.
+\end{itemize}
+\end{summary}
+
+\section{Exercises \& Further Reading}
+
+\begin{exercise}[IBL PBR Integration]
+Modify your PBR shader from Chapter \ref{chap:the_cook_torrance_brdf} to sample the Irradiance Map for $kD \cdot albedo$ instead of using a constant $0.1$ ambient term.
+\end{exercise}
+
+\begin{itemize}
+    \item Karis, B. "Real Shading in Unreal Engine 4", \textit{SIGGRAPH Course Notes}, 2013.
+    \item de Vries, J. \textit{LearnOpenGL} (Section: PBR / IBL) \cite{learnopengl}.
+\end{itemize}

@@ -1,0 +1,60 @@
+% Chapter 79: Compute Shader Patterns
+
+\chapter{Compute Shader Patterns}
+\label{chap:compute_shaders}
+
+\section{Introduction}
+Compute shaders unlock GPGPU approaches for simulation, culling, and data-parallel tasks in real-time engines.
+
+\section{Learning Objectives}
+\begin{itemize}
+	\item Implement common compute patterns: prefix sums, compaction, and parallel reductions.
+\end{itemize}
+
+\section{Prerequisites}
+Experience with shader languages (GLSL/HLSL/WGSL) and GPU memory models.
+
+\section{Core Concepts (TikZ)}
+\begin{center}
+\begin{tikzpicture}[node distance=1cm,auto]
+	\node[draw,rounded corners] (input) {Input Buffer};
+	\node[draw,rounded corners,right=of input] (compute) {Compute Shader};
+	\node[draw,rounded corners,right=of compute] (output) {Output Buffer};
+	\draw[->] (input) -- (compute) -- (output);
+\end{tikzpicture}
+\end{center}
+
+\section{Detailed Explanation \& Real-World Code Example}
+Discuss workgroup size selection, memory barriers, and atomic usage.
+
+\section{Code Walkthrough}
+Show a parallel prefix-sum and compacting example in WGSL/GLSL.
+
+\section{Common Mistakes / Anti-Patterns}
+\begin{itemize}
+	\item Using atomics excessively where workgroup-shared memory would suffice.
+\end{itemize}
+
+\section{Performance / Security Considerations}
+Workgroup occupancy, memory coalescing, and timing attacks on untrusted compute shaders.
+
+\section{Testing Strategy}
+Unit-test compute results on small inputs and profile different workgroup sizes.
+
+\section{Summary}
+Compute shaders are powerful but require careful tuning for correctness and performance.
+
+\section{Exercises}
+\begin{enumerate}
+	\item Implement a parallel stream compaction and verify correctness against CPU baseline.
+\end{enumerate}
+
+\section{Mini-Project}
+Build a GPU particle system using compute shaders for integration and culling.
+
+\section{In-Depth Internals}
+Discuss memory barriers, synchronization primitives, and interop with graphics pipelines.
+
+\section{Extended Example \& Test}
+Provide shader code and test harness comparing GPU vs CPU outputs.
+

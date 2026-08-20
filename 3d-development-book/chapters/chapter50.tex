@@ -1,0 +1,69 @@
+
+% Chapter 50: GPU-driven Rendering
+
+\chapter{GPU-driven Rendering}
+\label{chap:gpu_driven_rendering}
+
+\section{Introduction}
+GPU-driven rendering moves culling and command generation from the CPU to the GPU, enabling millions of objects to be handled efficiently.
+
+\section{Learning Objectives}
+\begin{itemize}
+	\item Explain GPU-based culling and indirect command buffers.
+	\item Describe benefits and pitfalls of GPU-driven submission.
+\end{itemize}
+
+\section{Prerequisites}
+Understanding of indirect draw calls and compute shaders.
+
+\section{Core Concepts (TikZ)}
+\begin{center}
+\begin{tikzpicture}[node distance=1cm,auto]
+	\node[draw,rounded corners] (scene) {Scene Data};
+	\node[draw,rounded corners,right=of scene] (compute) {GPU Culling (Compute)};
+	\node[draw,rounded corners,right=of compute] (indirect) {Indirect Command Buffer};
+	\draw[->] (scene) -- (compute) -- (indirect);
+\end{tikzpicture}
+\end{center}
+
+\section{Detailed Explanation \& Real-World Code Example (WGSL / GLSL)}
+\begin{lstlisting}[language=Java,caption={Compute shader pseudo-code for culling}]
+// compute shader marks visible instances and writes indirect commands
+if (isVisible(instance)) {
+	atomicAdd(visibleCount, 1);
+	writeIndirectCommand(instance);
+}
+\end{lstlisting}
+
+\section{Code Walkthrough}
+Explain memory barriers, synchronization, and efficient compaction of visible lists.
+
+\section{Common Mistakes / Anti-Patterns}
+\begin{itemize}
+	\item Excessive atomics causing serialization.
+	\item Forgetting memory barriers leading to race conditions.
+\end{itemize}
+
+\section{Performance / Security Considerations}
+Discuss trade-offs: CPU vs GPU load balancing, and robustness against malformed indirect buffers.
+
+\section{Testing Strategy}
+Use deterministic scenes to validate culling correctness and render parity against CPU culling.
+
+\section{Summary}
+GPU-driven rendering reduces CPU overhead for massive scenes but requires careful synchronization.
+
+\section{Exercises}
+\begin{enumerate}
+	\item Implement a GPU culling compute shader and compare frame times.
+\end{enumerate}
+
+\section{Mini-Project}
+Create a demo with a million instances using GPU-driven submission and measure frame latency.
+
+\section{In-Depth Internals}
+Discuss indirect command buffer layouts and best practices for memory alignment.
+
+\section{Extended Example \& Test}
+Provide sample shaders and a test harness to validate correctness under stress.
+

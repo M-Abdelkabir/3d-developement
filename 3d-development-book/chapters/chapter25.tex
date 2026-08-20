@@ -1,0 +1,262 @@
+% Chapter 25: Textures, Samplers, and Framebuffers (FBO)
+
+\chapter{Textures, Samplers, and Framebuffers}
+\label{chap:textures_and_framebuffers}
+
+\section{Introduction}
+
+Thus far, our 3D engine can rasterize geometry and color it mathematically using shaders. However, relying purely on math to calculate the surface color of a complex object like a brick wall is computational suicide. Instead, we wrap 2D images around 3D geometry using **Textures**.
+
+Furthermore, rendering directly to the monitor screen is only one way to utilize the graphics pipeline. What if you want to apply a bloom glow, render a minimap, or compute shadows? You must render the scene *off-screen* into an invisible texture first, then process that texture. This technique is enabled by **Framebuffer Objects (FBOs)**, the foundation of modern post-processing and Deferred Rendering pipelines.
+
+\section{Learning Objectives}
+
+By completing this chapter, you will be able to:
+\begin{itemize}
+    \item Load and decode image files (PNG/JPG) using the \texttt{stb\_image} library.
+    \item Upload image data into OpenGL Texture Objects and configure Sampler filtering algorithms.
+    \item Understand the mathematical necessity of Mipmapping for texture aliasing.
+    \item Create a custom Framebuffer Object (FBO) for off-screen rendering.
+    \item Render a 3D scene into a texture, then display that texture on a 2D screen-space quad.
+\end{itemize}
+
+\section{Prerequisites}
+
+You should understand UV Coordinates from Chapter \ref{chap:mesh_topology_and_vertex_buffers}, and Fragment Shader execution from Chapter \ref{chap:the_graphics_pipeline_and_rasterization}.
+
+\section{Why This Topic Matters}
+
+Without textures, a 3D application looks like an unpainted clay sculpture. Without FBOs, advanced visual effects (Shadows, Ambient Occlusion, Motion Blur, Depth of Field, Anti-Aliasing) are physically impossible to implement. Framebuffers allow the GPU to use the output of one rendering pass as the input for the next, chaining effects together.
+
+\section{Visual Intuition}
+
+The Off-Screen Framebuffer Post-Processing pipeline is illustrated below:
+
+\begin{center}
+\begin{tikzpicture}[scale=1.0]
+
+% Pass 1: 3D Geometry rendering
+\draw[thick, primaryblue, fill=codebg] (0, 3) rectangle (3.5, 6);
+\node[above, primaryblue, font=\bfseries] at (1.75, 6) {Pass 1: 3D Scene};
+
+\draw[thick, accentorange] (1, 3.5) -- (2.5, 3.5) -- (1.75, 5.5) -- cycle;
+\node[font=\tiny] at (1.75, 4.25) {3D Mesh};
+
+% FBO Output
+\draw[thick, boxpurple, fill=boxpurple!20] (5, 3.5) rectangle (7, 5.5);
+\node[above, boxpurple, font=\small\bfseries] at (6, 5.5) {Off-Screen FBO};
+\node[font=\tiny, align=center] at (6, 4.5) {Color Texture\\Attachment};
+
+% Connection 1
+\draw[-Stealth, ultra thick, dashed] (3.6, 4.5) -- (4.9, 4.5) node[midway, above, font=\tiny\bfseries]{Render};
+
+% Pass 2: Post-Processing
+\draw[thick, primaryblue, fill=codebg] (0, -1) rectangle (3.5, 2);
+\node[above, primaryblue, font=\bfseries] at (1.75, 2) {Pass 2: Post-Process};
+
+\draw[thick, secondaryteal, fill=secondaryteal!20] (0.5, -0.5) rectangle (3, 1.5);
+\node[font=\tiny, align=center] at (1.75, 0.5) {Fullscreen 2D Quad\\Fragment Shader};
+
+% Texture Sampling connection
+\draw[-Stealth, ultra thick, dashed, boxpurple] (6, 3.4) -- (6, 0.5) -- (3.1, 0.5) node[midway, above, font=\tiny\bfseries]{Sampled as \texttt{sampler2D}};
+
+% Final Screen Output
+\draw[thick, boxgreen, fill=boxgreen!20] (5, -0.5) rectangle (7, 1.5);
+\node[above, boxgreen, font=\small\bfseries] at (6, 1.5) {Default Framebuffer};
+\node[font=\tiny, align=center] at (6, 0.5) {Monitor Display};
+
+% Connection 2
+\draw[-Stealth, ultra thick] (3.6, 0.5) -- (4.9, 0.5) node[midway, above, font=\tiny\bfseries]{Draw};
+
+\end{tikzpicture}
+\end{center}
+
+\section{Core Concepts}
+
+\begin{definition}[Texels vs. Pixels]
+A **Pixel** is a physical dot on your monitor. A **Texel** is a colored dot inside a Texture image. Because a 3D model can be scaled infinitely or viewed from far away, the GPU must constantly map Texels to Pixels. If a triangle is far away, one screen Pixel might cover $50 \times 50$ Texture Texels.
+\end{definition}
+
+\begin{definition}[Filtering and Mipmapping]
+To decide what color a pixel should be when it sits perfectly between four texels, OpenGL uses **Filtering**:
+- \texttt{GL\_NEAREST}: Returns the exact color of the closest texel (Pixel-Art style).
+- \texttt{GL\_LINEAR}: Mathematically blends the four closest texels together (Bilinear Filtering).
+
+If a $4096 \times 4096$ texture is viewed on an object that is only $10 \times 10$ pixels wide on the screen, bilinear filtering fails, creating horrible sparkling noise (Aliasing). **Mipmaps** are pre-calculated, half-sized versions of the texture (2048, 1024, 512...). The GPU automatically selects the mipmap size that best matches the screen pixel density.
+\end{definition}
+
+\begin{definition}[Framebuffer Object (FBO)]
+The Default Framebuffer (ID 0) routes pixels directly to the monitor. A custom FBO is a shell that you create. You attach a Texture to the FBO's "Color Attachment" slot, and a Renderbuffer to the "Depth Attachment" slot. Any draw commands issued while this FBO is bound will physically write pixel data into the attached texture instead of the screen.
+\end{definition}
+
+\section{Detailed Technical Explanation}
+
+\subsection{Texture Slots and Active Textures}
+
+In GLSL, a texture is read using the \texttt{sampler2D} uniform.
+To assign a C++ Texture to a shader, you do **not** upload the texture ID to the uniform. Instead, the GPU has hardware slots called Texture Units (\texttt{GL\_TEXTURE0} through \texttt{GL\_TEXTURE31}). 
+You bind your Texture ID into a specific slot, and you tell the shader uniform to read from that slot index (0-31).
+
+\section{Complete Code Implementation}
+
+\begin{lstlisting}[language=C++, caption={Complete C++17 Texture and FBO Class Wrappers}, label={lst:cpp_fbo}]
+#include <glad/glad.h>
+#include <iostream>
+
+// Include stb_image for loading PNG/JPG files (must be defined in exactly one cpp file)
+// #define STB_IMAGE_IMPLEMENTATION
+#include "stb_image.h"
+
+class Texture2D {
+public:
+    GLuint id;
+
+    Texture2D(const char* filepath) {
+        glGenTextures(1, &id);
+        glBindTexture(GL_TEXTURE_2D, id);
+
+        // STB Image loads origin at Top-Left. OpenGL expects Bottom-Left.
+        stbi_set_flip_vertically_on_load(true);
+
+        int width, height, channels;
+        unsigned char* data = stbi_load(filepath, &width, &height, &channels, 0);
+
+        if (data) {
+            GLenum format = (channels == 4) ? GL_RGBA : GL_RGB;
+            
+            // Upload data to VRAM
+            glTexImage2D(GL_TEXTURE_2D, 0, format, width, height, 0, format, GL_UNSIGNED_BYTE, data);
+            
+            // Generate Mipmaps automatically
+            glGenerateMipmap(GL_TEXTURE_2D);
+
+            // Configure Filtering (Trilinear: Linear between texels, Linear between mipmap levels)
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+            
+            // Configure Wrapping (Repeat)
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+        } else {
+            std::cerr << "Failed to load texture: " << filepath << "\n";
+        }
+        
+        stbi_image_free(data);
+    }
+
+    void Bind(int textureUnitSlot = 0) const {
+        glActiveTexture(GL_TEXTURE0 + textureUnitSlot);
+        glBindTexture(GL_TEXTURE_2D, id);
+    }
+    
+    ~Texture2D() { glDeleteTextures(1, &id); }
+};
+
+class Framebuffer {
+public:
+    GLuint fboID;
+    GLuint colorTextureID;
+    GLuint depthRenderbufferID;
+    int width, height;
+
+    Framebuffer(int w, int h) : width(w), height(h) {
+        glGenFramebuffers(1, &fboID);
+        glBindFramebuffer(GL_FRAMEBUFFER, fboID);
+
+        // 1. Create Color Texture Attachment
+        glGenTextures(1, &colorTextureID);
+        glBindTexture(GL_TEXTURE_2D, colorTextureID);
+        // Empty texture (data is nullptr)
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, nullptr);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        
+        // Attach it to the FBO
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, colorTextureID, 0);
+
+        // 2. Create Depth Renderbuffer Attachment
+        glGenRenderbuffers(1, &depthRenderbufferID);
+        glBindRenderbuffer(GL_RENDERBUFFER, depthRenderbufferID);
+        glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, width, height);
+        
+        // Attach it to the FBO
+        glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, depthRenderbufferID);
+
+        // 3. Verify Completeness
+        if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
+            std::cerr << "ERROR: Framebuffer is not complete!\n";
+        }
+        
+        // Unbind back to Default Framebuffer (Monitor)
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    }
+
+    void Bind() const {
+        glBindFramebuffer(GL_FRAMEBUFFER, fboID);
+        glViewport(0, 0, width, height); // Adjust viewport to match texture resolution
+    }
+
+    void Unbind() const {
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        // Warning: Must reset viewport back to window size in the main loop!
+    }
+
+    ~Framebuffer() {
+        glDeleteFramebuffers(1, &fboID);
+        glDeleteTextures(1, &colorTextureID);
+        glDeleteRenderbuffers(1, &depthRenderbufferID);
+    }
+};
+\end{lstlisting}
+
+\section{Common Mistakes \& Pitfalls}
+
+\begin{commonmistake}[Texture Y-Axis Inversion]
+All image formats (PNG, JPG) store pixel $(0,0)$ at the Top-Left of the image. OpenGL mathematical convention strictly states that the texture origin $(0,0)$ is at the Bottom-Left. If you forget to call \texttt{stbi\_set\_flip\_vertically\_on\_load(true)}, your textures will render perfectly upside-down on all your models.
+\end{commonmistake}
+
+\begin{warning}[FBO Viewport Mismatch]
+If you render to a $512 \times 512$ FBO, you must call \texttt{glViewport(0, 0, 512, 512)}. When you unbind the FBO to draw back to your $1920 \times 1080$ monitor, you must remember to call \texttt{glViewport(0, 0, 1920, 1080)}. Forgetting to reset the viewport will draw your scene into a tiny $512 \times 512$ box in the corner of your screen.
+\end{warning}
+
+\section{Debugging \& Best Practices}
+
+\begin{debugging}[Framebuffer Incomplete Status]
+If \texttt{glCheckFramebufferStatus} fails, nothing will render. The most common causes are:
+1. You attached a texture, but forgot to allocate its memory using \texttt{glTexImage2D} (leaving it size 0x0).
+2. The Color Attachment and Depth Attachment have different width/height resolutions. They must match exactly.
+\end{debugging}
+
+\section{Performance Considerations}
+
+\begin{performance}[The Power of Mipmapping]
+Mipmaps consume exactly 33\% more VRAM than the base texture alone. However, they drastically **decrease** GPU memory bandwidth overhead. Fetching from a $4096 \times 4096$ texture across a vast mountain range thrashes the GPU's L2 cache because neighbor pixels are scattered miles apart in memory. Fetching from a $64 \times 64$ mipmap guarantees perfect cache coherency. Mipmaps are non-negotiable for performance.
+\end{performance}
+
+\section{Summary \& Visual Takeaway}
+
+\begin{summary}[Chapter Key Takeaways]
+\begin{itemize}
+    \item Textures wrap 2D image data onto 3D surfaces using UV mapping.
+    \item Mipmapping and Bilinear Filtering solve aliasing (noise) artifacts when objects are viewed at a distance.
+    \item Shaders read textures via \texttt{sampler2D} uniforms bound to specific hardware Texture Units.
+    \item Framebuffer Objects (FBOs) hijack the pipeline, rendering graphics into off-screen textures for post-processing effects.
+\end{itemize}
+\end{summary}
+
+\section{Exercises \& Projects}
+
+\begin{exercise}[Grayscale Post-Processing]
+Create an FBO and render your 3D scene into it. Then, draw a 2D Quad that covers the screen. Write a Fragment Shader for the quad that samples the FBO texture, calculates the grayscale luminance \texttt{dot(color.rgb, vec3(0.299, 0.587, 0.114))}, and outputs the black-and-white result.
+\end{exercise}
+
+\begin{project}[Skybox Cubemap]
+A standard 2D texture wraps around a flat plane. Research the \texttt{GL\_TEXTURE\_CUBE\_MAP} target. Implement a skybox by rendering a giant 3D cube around the camera, sampling the Cubemap (which contains 6 individual faces: Right, Left, Top, Bottom, Front, Back) using a 3D direction vector.
+\end{project}
+
+\section{Further Reading}
+
+\begin{itemize}
+    \item de Vries, J. \textit{LearnOpenGL} (Section: Framebuffers) \cite{learnopengl}.
+    \item Sellers, G. et al. \textit{OpenGL SuperBible, 7th Edition} (Chapter 9: Framebuffer and Offscreen Rendering).
+\end{itemize}

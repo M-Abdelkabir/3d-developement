@@ -1,0 +1,61 @@
+
+% Chapter 66: Subsurface Scattering & Advanced BRDFs
+
+\chapter{Subsurface Scattering \& Advanced BRDFs}
+\label{chap:sss_brdfs}
+
+\section{Introduction}
+Explore subsurface scattering models and advanced BRDFs used to simulate translucent and layered materials.
+
+\section{Learning Objectives}
+\begin{itemize}
+	\item Understand SSS approximations and multi-layer BRDFs.
+\end{itemize}
+
+\section{Prerequisites}
+Knowledge of basic BRDFs and shading models.
+
+\section{Core Concepts (TikZ)}
+\begin{center}
+\begin{tikzpicture}[node distance=1cm,auto]
+	\node[draw,rounded corners] (incoming) {Incoming Light};
+	\node[draw,rounded corners,right=of incoming] (layers) {Scattering Layers};
+	\node[draw,rounded corners,right=of layers] (out) {Outgoing Radiance};
+	\draw[->] (incoming) -- (layers) -- (out);
+\end{tikzpicture}
+\end{center}
+
+\section{Detailed Explanation \& Real-World Code Example}
+Discuss techniques like dipole approximation and screen-space SSS.
+
+\section{Code Walkthrough}
+Show implementation of a separable approximation for subsurface scattering.
+
+\section{Common Mistakes / Anti-Patterns}
+\begin{itemize}
+	\item Using brute-force multi-sample SSS without optimization.
+\end{itemize}
+
+\section{Performance / Security Considerations}
+SSS is bandwidth-heavy; use prefiltered kernels and temporal reprojection.
+
+\section{Testing Strategy}
+Visual regression tests and energy conservation checks.
+
+\section{Summary}
+SSS adds realism for skin and translucent materials but requires optimized approaches.
+
+\section{Exercises}
+\begin{enumerate}
+	\item Implement a Gaussian blur approximation for SSS on diffuse textures.
+\end{enumerate}
+
+\section{Mini-Project}
+Implement a screen-space SSS pass and compare against reference renders.
+
+\section{In-Depth Internals}
+Discuss BSSRDF theory and efficient numerical approximations.
+
+\section{Extended Example \& Test}
+Provide shader code and test scenes demonstrating visual differences.
+

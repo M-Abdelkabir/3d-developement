@@ -1,0 +1,117 @@
+\documentclass[11pt,oneside]{book}
+
+% Load Masterclass Preamble
+\input{preamble.tex}
+
+% Load Glossary Definitions
+\loadglsentries{glossary.tex}
+
+\title{\textbf{3D Development Masterclass}\\
+\large From Mathematics and Blender to Rendering, Physics, Game Engines, React Three Fiber, WebGPU, AI and Professional 3D Applications}
+\author{Academic Computer Graphics Series}
+\date{\today}
+
+\begin{document}
+
+% Front Matter
+\frontmatter
+\input{frontmatter/titlepage.tex}
+\cleardoublepage
+
+\input{frontmatter/copyright.tex}
+\cleardoublepage
+
+\input{frontmatter/dedication.tex}
+\cleardoublepage
+
+\input{frontmatter/preface.tex}
+\cleardoublepage
+
+\tableofcontents
+\cleardoublepage
+
+\listoffigures
+\cleardoublepage
+
+\listoftables
+\cleardoublepage
+
+\input{frontmatter/roadmap.tex}
+\cleardoublepage
+
+% Main Content
+\mainmatter
+
+% Part I: Foundations of 3D Development
+\input{parts/part1.tex}
+
+% Part II: Programming for 3D
+\input{parts/part2.tex}
+
+% Part III: Mathematics for 3D
+\input{parts/part3.tex}
+
+% Part IV: 3D Geometry and Spatial Data
+\input{parts/part4.tex}
+
+% Part V: Blender Asset Pipeline
+\input{parts/part14.tex}
+
+% Part VI: The Rendering Pipeline & OpenGL
+\input{parts/part5.tex}
+
+% Part VII: PBR and Advanced Lighting
+\input{parts/part6.tex}
+
+% Part VIII: Animation and Physics
+\input{parts/part7.tex}
+
+% Part IX: Engine Architecture
+\input{parts/part8.tex}
+
+% Part X: Ray Tracing and Advanced Techniques
+\input{parts/part9.tex}
+
+% Part XI: Web Stack and WebGPU
+\input{parts/part10.tex}
+
+% Part XII: AI and 3D Simulation
+\input{parts/part11.tex}
+
+% Part XIII: Commercial Projects and Engine Capstone
+\input{parts/part12.tex}
+
+% Part XIV - XXXII: Extended topics and projects (scaffolded)
+\input{parts/part13.tex}
+\input{parts/part15.tex}
+\input{parts/part16.tex}
+\input{parts/part17.tex}
+\input{parts/part18.tex}
+\input{parts/part19.tex}
+\input{parts/part20.tex}
+\input{parts/part21.tex}
+\input{parts/part22.tex}
+\input{parts/part23.tex}
+\input{parts/part24.tex}
+\input{parts/part25.tex}
+\input{parts/part26.tex}
+\input{parts/part27.tex}
+\input{parts/part28.tex}
+\input{parts/part29.tex}
+\input{parts/part30.tex}
+\input{parts/part31.tex}
+\input{parts/part32.tex}
+
+% Back Matter
+\backmatter
+
+\printglossaries
+\cleardoublepage
+
+\bibliographystyle{plain}
+\bibliography{bibliography}
+\cleardoublepage
+
+\printindex
+
+\end{document}

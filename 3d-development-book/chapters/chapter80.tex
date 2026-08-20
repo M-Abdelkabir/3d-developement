@@ -1,0 +1,60 @@
+% Chapter 80: Tile-Based Rendering Techniques
+
+\chapter{Tile-Based Rendering Techniques}
+\label{chap:tile_based}
+
+\section{Introduction}
+Tile-based and immediate-mode rendering architectures trade off bandwidth, memory, and parallelism for different hardware targets.
+
+\section{Learning Objectives}
+\begin{itemize}
+	\item Compare immediate-mode and tile-based renderers and their memory implications.
+\end{itemize}
+
+\section{Prerequisites}
+Knowledge of GPU architecture, rasterization stages, and memory hierarchies.
+
+\section{Core Concepts (TikZ)}
+\begin{center}
+\begin{tikzpicture}[node distance=1cm,auto]
+	\node[draw,rounded corners] (geometry) {Geometry Stage};
+	\node[draw,rounded corners,right=of geometry] (tiling) {Tiling / Bin};
+	\node[draw,rounded corners,right=of tiling] (raster) {Raster / Shading};
+	\draw[->] (geometry) -- (tiling) -- (raster);
+\end{tikzpicture}
+\end{center}
+
+\section{Detailed Explanation \& Real-World Code Example}
+Discuss binning, depth pre-pass, and minimizing memory bandwidth with tile-local buffers.
+
+\section{Code Walkthrough}
+Show an emulated tile-based pipeline using a software tiler and per-tile lists.
+
+\section{Common Mistakes / Anti-Patterns}
+\begin{itemize}
+	\item Assuming uniform tile sizes are optimal for all scenes—tune to workload.
+\end{itemize}
+
+\section{Performance / Security Considerations}
+Tile-based renderers reduce bandwidth but can increase CPU overhead for binning.
+
+\section{Testing Strategy}
+Benchmark memory bandwidth and FPS across representative scenes and hardware.
+
+\section{Summary}
+Tile-based techniques are effective on mobile/tiling GPUs and require careful tuning.
+
+\section{Exercises}
+\begin{enumerate}
+	\item Implement a simple software tiler and compare bandwidth usage against immediate rendering.
+\end{enumerate}
+
+\section{Mini-Project}
+Build a small renderer that supports both immediate and tile-based modes and compare performance.
+
+\section{In-Depth Internals}
+Discuss per-tile visibility culling, tile compaction, and hidden surface removal.
+
+\section{Extended Example \& Test}
+Provide tools to measure per-tile workload and visualize hot tiles.
+

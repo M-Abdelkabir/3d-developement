@@ -1,0 +1,67 @@
+% Chapter 40: WebGL, Three.js, and React Three Fiber
+
+\chapter{WebGL, Three.js, and React Three Fiber}
+\label{chap:webgl_threejs_r3f}
+
+\section{Introduction}
+
+Delivering 3D interactive experiences through web browsers enables instant zero-installation accessibility across mobile phones, tablets, and desktop computers.
+
+This chapter covers the web 3D ecosystem: **WebGL** (JavaScript bindings for OpenGL ES), **Three.js** (the industry-standard high-level 3D library), and **React Three Fiber (R3F)** (declarative component-driven 3D development for React applications).
+
+\section{Learning Objectives}
+
+By completing this chapter, you will be able to:
+\begin{itemize}
+    \item Initialize a WebGL2 rendering context in JavaScript/TypeScript.
+    \item Build complex 3D scenes using Three.js scenes, cameras, meshes, and PBR materials.
+    \item Wrap Three.js objects inside declarative React components using React Three Fiber (\texttt{@react-three/fiber}).
+    \item Integrate \texttt{@react-three/drei} helpers for orbit controls, environment maps, and post-processing.
+\end{itemize}
+
+\section{Code Implementation}
+
+\begin{lstlisting}[language=C++, caption={React Three Fiber (R3F) Declarative 3D Component}, label={lst:r3f_component}]
+// TypeScript / React Three Fiber
+import React, { useRef } from 'react';
+import { Canvas, useFrame } from '@react-three/fiber';
+import { OrbitControls, Environment } from '@react-three/drei';
+import * as THREE from 'three';
+
+function RotatingCube() {
+  const meshRef = useRef<THREE.Mesh>(null!);
+  
+  useFrame((state, delta) => {
+    meshRef.current.rotation.x += delta;
+    meshRef.current.rotation.y += delta * 0.5;
+  });
+
+  return (
+    <mesh ref={meshRef}>
+      <boxGeometry args={[1, 1, 1]} />
+      <meshStandardMaterial color="mediumpurple" roughness={0.2} metalness={0.8} />
+    </mesh>
+  );
+}
+
+export default function App() {
+  return (
+    <Canvas camera={{ position: [0, 0, 3] }}>
+      <ambientLight intensity={0.5} />
+      <directionalLight position={[10, 10, 5]} />
+      <RotatingCube />
+      <OrbitControls />
+      <Environment preset="city" />
+    </Canvas>
+  );
+}
+\end{lstlisting}
+
+\section{Summary \& Takeaways}
+
+\begin{summary}[Chapter Key Takeaways]
+\begin{itemize}
+    \item Three.js abstracts low-level WebGL boilerplate into intuitive JavaScript objects.
+    \item React Three Fiber allows developers to manage 3D scene graphs declaratively using React state and lifecycle hooks.
+\end{itemize}
+\end{summary}

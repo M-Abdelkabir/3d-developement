@@ -1,0 +1,60 @@
+% Chapter 102: Continuous Delivery for Engines
+
+\chapter{Continuous Delivery for Engines}
+\label{chap:continuous_delivery}
+
+\section{Introduction}
+Continuous delivery automates packaging, testing, and release of engine binaries and asset bundles.
+
+\section{Learning Objectives}
+\begin{itemize}
+	\item Implement CD pipelines, artifact versioning, and staged rollouts for engine releases.
+\end{itemize}
+
+\section{Prerequisites}
+Familiarity with CI/CD concepts, artifact repositories, and release management.
+
+\section{Core Concepts (TikZ)}
+\begin{center}
+\begin{tikzpicture}[node distance=1cm,auto]
+	\node[draw,rounded corners] (ci) {CI Build};
+	\node[draw,rounded corners,right=of ci] (cd) {CD Pipeline};
+	\node[draw,rounded corners,right=of cd] (deploy) {Deployment Targets};
+	\draw[->] (ci) -- (cd) -- (deploy);
+\end{tikzpicture}
+\end{center}
+
+\section{Detailed Explanation \& Real-World Code Example}
+Discuss artifact promotion, canary releases, and rollback strategies for engine updates.
+
+\section{Code Walkthrough}
+Show example YAML/CD pipeline steps for artifact publishing and staged deployment.
+
+\section{Common Mistakes / Anti-Patterns}
+\begin{itemize}
+	\item Skipping automated validation before promoting artifacts to production channels.
+\end{itemize}
+
+\section{Performance / Security Considerations}
+Ensure secure storage of artifacts, signed releases, and limited access to deployment credentials.
+
+\section{Testing Strategy}
+Use canary channels and automated smoke tests before full rollouts.
+
+\section{Summary}
+CD pipelines enable safe, automated release cycles with tight feedback loops.
+
+\section{Exercises}
+\begin{enumerate}
+	\item Configure a pipeline that builds, signs, and publishes artifacts to a staging repository.
+\end{enumerate}
+
+\section{Mini-Project}
+Implement a CD flow that automatically promotes successful builds to nightly and release channels.
+
+\section{In-Depth Internals}
+Discuss artifact versioning, semantic versioning strategies, and binary compatibility.
+
+\section{Extended Example \& Test}
+Provide CD configs and example promotion steps with checks and rollbacks.
+

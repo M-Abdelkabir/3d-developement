@@ -1,0 +1,65 @@
+
+% Chapter 53: DCC Automation & Scripting
+
+\chapter{DCC Automation \& Scripting}
+\label{chap:dcc_automation}
+
+\section{Introduction}
+Automation in DCC tools accelerates artist workflows and ensures consistent exports.
+
+\section{Learning Objectives}
+\begin{itemize}
+	\item Automate repetitive tasks in Blender using Python.
+	\item Integrate automated checks into CI pipelines.
+\end{itemize}
+
+\section{Prerequisites}
+Basic Python scripting knowledge and familiarity with Blender's UI.
+
+\section{Core Concepts (TikZ)}
+\begin{center}
+\begin{tikzpicture}[node distance=1cm,auto]
+	\node[draw,rounded corners] (script) {Script};
+	\node[draw,rounded corners,right=of script] (op) {Operation};
+	\draw[->] (script) -- (op);
+\end{tikzpicture}
+\end{center}
+
+\section{Detailed Explanation \& Real-World Code Example (Python)}
+\begin{lstlisting}[language=Python]
+import bpy
+def export_selected(path):
+		bpy.ops.export_scene.gltf(filepath=path)
+\end{lstlisting}
+
+\section{Code Walkthrough}
+Explain API interactions and common pitfalls with context and selection.
+
+\section{Common Mistakes / Anti-Patterns}
+\begin{itemize}
+	\item Relying on UI state instead of explicit context in scripts.
+\end{itemize}
+
+\section{Performance / Security Considerations}
+Avoid blocking UI operations and sanitize file paths.
+
+\section{Testing Strategy}
+Unit test exporter scripts by running headless Blender and validating outputs.
+
+\section{Summary}
+Automated DCC scripts improve throughput and consistency for production pipelines.
+
+\section{Exercises}
+\begin{enumerate}
+	\item Write a script that batches exports of all scenes in a .blend file.
+\end{enumerate}
+
+\section{Mini-Project}
+Create a CI job that receives artist uploads and produces validated engine bundles.
+
+\section{In-Depth Internals}
+Discuss Blender's data API and context handling nuances.
+
+\section{Extended Example \& Test}
+Provide a sample exporter and CI job to validate exported assets.
+

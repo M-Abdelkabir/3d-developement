@@ -1,0 +1,235 @@
+% Chapter 27: The Cook-Torrance BRDF
+
+\chapter{The Cook-Torrance BRDF}
+\label{chap:the_cook_torrance_brdf}
+
+\section{Introduction}
+
+The Blinn-Phong lighting model (Chapter \ref{chap:lighting_models}) is a mathematical hack. It allows objects to reflect more light than they receive, and it fails to accurately simulate the way light behaves at grazing angles. To achieve photorealism, the graphics industry universally adopted **Physically Based Rendering (PBR)**, driven by the **Cook-Torrance BRDF (Bidirectional Reflectance Distribution Function)**.
+
+Instead of arbitrary "Specular" and "Diffuse" sliders, PBR uses measurable physical properties: **Albedo (Color)**, **Roughness**, and **Metallic**. By relying on statistical **Microfacet Theory**, the Cook-Torrance BRDF guarantees energy conservation and creates materials that look correct under *any* lighting condition, entirely eliminating the need for artists to manually tweak lighting variables per-scene.
+
+\section{Learning Objectives}
+
+By completing this chapter, you will be able to:
+\begin{itemize}
+    \item Understand Microfacet Theory and how microscopic bumps dictate macroscopic surface roughness.
+    \item Implement the three pillars of the Cook-Torrance BRDF: The Normal Distribution Function ($D$), the Geometry Function ($G$), and the Fresnel Equation ($F$).
+    \item Explain the physical difference between Dielectrics (non-metals) and Conductors (metals) regarding light absorption.
+    \item Write a GLSL shader that evaluates the complete PBR Rendering Equation.
+\end{itemize}
+
+\section{Prerequisites}
+
+You should understand the Dot Product lighting vectors ($N, L, V, H$) and Energy Conservation principles from Chapter \ref{chap:lighting_models}.
+
+\section{Why This Topic Matters}
+
+If you apply for a Graphics Programming or Technical Art position today, you will be asked to explain the components of the Cook-Torrance BRDF. Understanding the $D$, $G$, and $F$ functions is the dividing line between an amateur writing OpenGL tutorials and a professional engine architect building AAA rendering pipelines.
+
+\section{Visual Intuition}
+
+PBR is based on **Microfacet Theory**. No surface is perfectly flat. At a microscopic level, surfaces are made of tiny mirrors (microfacets). The **Roughness** parameter determines how chaotic these mirrors are aligned.
+
+\begin{center}
+\begin{tikzpicture}[scale=1.5]
+
+% Smooth Surface (Low Roughness)
+\node[font=\bfseries] at (1, 1.5) {Low Roughness (0.1) = Specular Mirror};
+\draw[ultra thick, primaryblue] (0, 0) -- (0.5, 0.1) -- (1.0, 0) -- (1.5, -0.1) -- (2.0, 0);
+\draw[->, thick, accentorange] (0.5, 1) -- (0.5, 0.1);
+\draw[->, thick, boxpurple] (0.5, 0.1) -- (1.0, 0.9);
+
+\draw[->, thick, accentorange] (1.0, 1) -- (1.0, 0);
+\draw[->, thick, boxpurple] (1.0, 0) -- (1.5, 0.8);
+
+\draw[->, thick, accentorange] (1.5, 1) -- (1.5, -0.1);
+\draw[->, thick, boxpurple] (1.5, -0.1) -- (2.0, 0.7);
+
+\node[font=\tiny, align=center, text width=4cm] at (1, -0.5) {Microfacets are mostly aligned.\\Light reflects uniformly in one direction.};
+
+
+% Rough Surface (High Roughness)
+\node[font=\bfseries] at (6, 1.5) {High Roughness (0.9) = Matte/Diffuse};
+\draw[ultra thick, primaryblue] (4.5, -0.2) -- (5.0, 0.3) -- (5.5, -0.4) -- (6.0, 0.2) -- (6.5, -0.3) -- (7.0, 0.4) -- (7.5, 0);
+
+\draw[->, thick, accentorange] (5.0, 1) -- (5.0, 0.3);
+\draw[->, thick, boxpurple] (5.0, 0.3) -- (4.2, 0.8); % Bounces left
+
+\draw[->, thick, accentorange] (6.0, 1) -- (6.0, 0.2);
+\draw[->, thick, boxpurple] (6.0, 0.2) -- (6.8, 1.0); % Bounces right
+
+\draw[->, thick, accentorange] (6.8, 1) -- (6.8, 0.2);
+\draw[->, thick, boxpurple] (6.8, 0.2) -- (6.2, 0.9); % Bounces backwards
+
+\node[font=\tiny, align=center, text width=4cm] at (6, -0.5) {Microfacets are chaotic.\\Light scatters randomly (Diffuse).};
+
+\end{tikzpicture}
+\end{center}
+
+\section{Core Concepts}
+
+\begin{definition}[The Rendering Equation \& BRDF]
+The general Rendering Equation states that the light $L_o$ leaving a point towards the camera is the integral of all incoming light $L_i$ multiplied by the BRDF $f_r$ and the cosine angle $(N \cdot L_i)$.
+The Cook-Torrance BRDF defines the $f_r$ function mathematically as a mix of a Diffuse ratio ($k_D$) and a Specular ratio ($k_S$).
+\end{definition}
+
+\begin{definition}[The Cook-Torrance Specular BRDF]
+The specular portion of the BRDF is calculated as:
+\begin{equation}
+f_{specular} = \frac{D \cdot F \cdot G}{4 (V \cdot N) (L \cdot N)}
+\end{equation}
+Where:
+- **D (Normal Distribution):** Approximates the amount of microfacets aligned perfectly to the halfway vector $H$.
+- **F (Fresnel):** The ratio of surface reflection at different viewing angles.
+- **G (Geometry):** Approximates microfacets shadowing and masking each other, dimming the light on rough surfaces.
+\end{definition}
+
+\section{Detailed Technical Explanation}
+
+\subsection{The D, F, and G Functions}
+
+**1. Normal Distribution Function (Trowbridge-Reitz GGX):**
+Calculates the alignment of microfacets based on the surface \texttt{roughness} ($\alpha$). If roughness is 0, this outputs a tiny, infinitely bright dot (a perfect mirror). If roughness is 1, it outputs a wide, blurry highlight.
+
+**2. Fresnel Equation (Fresnel-Schlick Approximation):**
+Have you noticed that a calm lake looks transparent when you look straight down at it, but looks like a perfect mirror when you look at it horizontally (at a grazing angle)? That is the Fresnel effect. All non-metals (dielectrics) become highly reflective at grazing angles. We approximate the base reflectivity ($F_0$) for non-metals as $0.04$ (4\%), and for metals, $F_0$ is their actual Albedo color.
+
+**3. Geometry Function (Schlick-GGX):**
+On highly rough surfaces, the jagged microscopic peaks physically block light from reaching the valleys (Shadowing), and block reflected light from escaping towards the camera (Masking). The G function mathematically darkens rough surfaces at grazing angles to ensure energy conservation.
+
+\section{Complete Code Implementation}
+
+\begin{lstlisting}[language=C++, caption={Complete GLSL PBR Cook-Torrance BRDF}, label={lst:glsl_pbr}]
+#version 460 core
+
+in vec3 vFragPos;
+in vec3 vNormal;
+
+out vec4 FragColor;
+
+// Material Parameters (Usually sourced from textures)
+uniform vec3 albedo;
+uniform float metallic;
+uniform float roughness;
+
+// Lighting Parameters
+uniform vec3 uLightPos;
+uniform vec3 uLightColor;
+uniform vec3 uCameraPos;
+
+const float PI = 3.14159265359;
+
+// 1. Normal Distribution Function (GGX)
+float DistributionGGX(vec3 N, vec3 H, float a) {
+    float a2 = a * a;
+    float NdotH = max(dot(N, H), 0.0);
+    float NdotH2 = NdotH * NdotH;
+    
+    float nom   = a2;
+    float denom = (NdotH2 * (a2 - 1.0) + 1.0);
+    denom = PI * denom * denom;
+    
+    return nom / max(denom, 0.0000001); // Prevent divide by zero
+}
+
+// 2. Geometry Function (Schlick-GGX)
+float GeometrySchlickGGX(float NdotV, float k) {
+    float nom   = NdotV;
+    float denom = NdotV * (1.0 - k) + k;
+    return nom / denom;
+}
+float GeometrySmith(vec3 N, vec3 V, vec3 L, float k) {
+    float NdotV = max(dot(N, V), 0.0);
+    float NdotL = max(dot(N, L), 0.0);
+    float ggx1 = GeometrySchlickGGX(NdotV, k);
+    float ggx2 = GeometrySchlickGGX(NdotL, k);
+    return ggx1 * ggx2;
+}
+
+// 3. Fresnel Equation (Schlick Approximation)
+vec3 FresnelSchlick(float cosTheta, vec3 F0) {
+    return F0 + (1.0 - F0) * pow(clamp(1.0 - cosTheta, 0.0, 1.0), 5.0);
+}
+
+void main() {
+    vec3 N = normalize(vNormal);
+    vec3 V = normalize(uCameraPos - vFragPos);
+    vec3 L = normalize(uLightPos - vFragPos);
+    vec3 H = normalize(V + L);
+    
+    // Base reflectivity: 0.04 for non-metals, Albedo for metals
+    vec3 F0 = vec3(0.04); 
+    F0 = mix(F0, albedo, metallic);
+    
+    // Calculate PBR components
+    float NDF = DistributionGGX(N, H, roughness);       
+    float G   = GeometrySmith(N, V, L, roughness);      
+    vec3 F    = FresnelSchlick(max(dot(H, V), 0.0), F0);       
+    
+    // Energy Conservation: Specular vs Diffuse
+    vec3 kS = F;
+    vec3 kD = vec3(1.0) - kS;
+    kD *= 1.0 - metallic; // Pure metals have NO diffuse color (they absorb it)
+    
+    // Cook-Torrance Specular BRDF Equation
+    vec3 numerator    = NDF * G * F;
+    float denominator = 4.0 * max(dot(N, V), 0.0) * max(dot(N, L), 0.0) + 0.0001;
+    vec3 specular     = numerator / denominator;  
+    
+    // Final Radiance
+    float NdotL = max(dot(N, L), 0.0);        
+    vec3 Lo = (kD * albedo / PI + specular) * uLightColor * NdotL;
+    
+    // HDR Tonemapping & Gamma Correction
+    vec3 color = Lo / (Lo + vec3(1.0)); // Simple Reinhard tonemapping
+    color = pow(color, vec3(1.0/2.2));  // Gamma correct
+    
+    FragColor = vec4(color, 1.0);
+}
+\end{lstlisting}
+
+\section{Common Mistakes \& Pitfalls}
+
+\begin{commonmistake}[Non-Linear Material Textures]
+The $D, F, G$ equations are strictly linear physics equations. While your Albedo texture *must* be converted from sRGB to Linear space before use, your Metallic and Roughness textures are mathematical data, not visual colors. If you accidentally decode your Roughness texture from sRGB to Linear space in the shader, the roughness curve will be entirely corrupted, making all materials look strangely glossy and wet.
+\end{commonmistake}
+
+\begin{warning}[Metals having Diffuse Color]
+Metals (Conductors) do not have diffuse color. The physical properties of a metal lattice instantly absorb all refracted light. Therefore, for a purely metallic object (\texttt{metallic = 1.0}), the $kD$ (Diffuse multiplier) mathematically drops to $0.0$. If a pure gold object looks yellow in its shadows, your PBR math is broken.
+\end{warning}
+
+\section{Debugging \& Best Practices}
+
+\begin{debugging}[Isolating the PBR Components]
+Because PBR relies on three complex math equations multiplied together, a single typo will destroy the rendering. Debug PBR shaders by replacing the final \texttt{FragColor} output with the isolated components. Output \texttt{vec4(vec3(NDF), 1.0)} to verify the distribution highlights, or \texttt{vec4(F, 1.0)} to verify that the edges of the mesh glow white via the Fresnel effect.
+\end{debugging}
+
+\section{Summary \& Visual Takeaway}
+
+\begin{summary}[Chapter Key Takeaways]
+\begin{itemize}
+    \item PBR replaces arbitrary lighting sliders with physical Material properties: Albedo, Roughness, Metallic.
+    \item The Normal Distribution (D) dictates the spread of microfacets (specular highlight size).
+    \item The Fresnel (F) dictates reflectivity based on viewing angle (higher reflectivity at grazing angles).
+    \item The Geometry (G) function ensures rough surfaces darken themselves to conserve energy.
+    \item Metals have colored reflections ($F_0$ = Albedo) but zero diffuse light. Non-metals have white reflections ($F_0$ = 4\%) and full diffuse light.
+\end{itemize}
+\end{summary}
+
+\section{Exercises \& Projects}
+
+\begin{exercise}[PBR Material Grid]
+Write a C++ loop that generates a $10 \times 10$ grid of identical spheres. Pass uniforms to the shader so that the X-axis of the grid increases the \texttt{roughness} from $0.0$ to $1.0$, and the Y-axis increases the \texttt{metallic} from $0.0$ to $1.0$. Observe the physical changes.
+\end{exercise}
+
+\begin{project}[Texture-Driven PBR]
+Upgrade the GLSL shader to accept \texttt{sampler2D} inputs for \texttt{albedoMap}, \texttt{metallicMap}, \texttt{roughnessMap}, and \texttt{normalMap}. Load a downloaded PBR material (e.g., Rusted Iron or Wooden Floor) using the texture class from Chapter \ref{chap:textures_and_framebuffers} and apply it to a mesh.
+\end{project}
+
+\section{Further Reading}
+
+\begin{itemize}
+    \item Karis, B. "Real Shading in Unreal Engine 4", \textit{SIGGRAPH Course Notes}, 2013.
+    \item de Vries, J. \textit{LearnOpenGL} (Section: PBR / Theory) \cite{learnopengl}.
+\end{itemize}

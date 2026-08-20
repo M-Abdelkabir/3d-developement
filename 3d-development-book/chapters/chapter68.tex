@@ -1,0 +1,61 @@
+% Chapter 68: Multiplayer State Sync
+
+\chapter{Multiplayer State Sync}
+\label{chap:multiplayer_state_sync}
+
+\section{Introduction}
+This chapter covers techniques for synchronizing game state across networked peers, focusing on efficiency and correctness.
+
+\section{Learning Objectives}
+\begin{itemize}
+	\item Design efficient state synchronization and delta compression schemes.
+	\item Understand reconciliation and authority models.
+\end{itemize}
+
+\section{Prerequisites}
+Knowledge of basic networking and deterministic simulation concepts.
+
+\section{Core Concepts (TikZ)}
+\begin{center}
+\begin{tikzpicture}[node distance=1cm,auto]
+	\node[draw,rounded corners] (client) {Client};
+	\node[draw,rounded corners,right=of client] (server) {Server};
+	\node[draw,rounded corners,right=of server] (storage) {State Store};
+	\draw[->] (client) -- (server) -- (storage);
+\end{tikzpicture}
+\end{center}
+
+\section{Detailed Explanation \& Real-World Code Example}
+Discuss snapshot/delta schemes, interest management, and compression strategies.
+
+\section{Code Walkthrough}
+Provide pseudocode for generating state deltas and applying them on clients.
+
+\section{Common Mistakes / Anti-Patterns}
+\begin{itemize}
+	\item Sending full snapshots each tick instead of deltas.
+\end{itemize}
+
+\section{Performance / Security Considerations}
+Minimize bandwidth via delta encoding and protect against spoofed packets.
+
+\section{Testing Strategy}
+Simulate network conditions and verify state convergence under loss and latency.
+
+\section{Summary}
+Efficient state sync balances bandwidth, latency, and correctness for smooth multiplayer experiences.
+
+\section{Exercises}
+\begin{enumerate}
+	\item Implement a delta compression system for entity state updates.
+\end{enumerate}
+
+\section{Mini-Project}
+Build a small authoritative server that sends deltas and a client that applies them with interpolation.
+
+\section{In-Depth Internals}
+Discuss sequence numbers, ACKs, and rewind/apply strategies for reconciliation.
+
+\section{Extended Example \& Test}
+Provide a deterministic test harness that introduces packet loss and measures divergence.
+

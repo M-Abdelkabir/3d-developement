@@ -1,0 +1,307 @@
+% Chapter 2: How Computers Create 3D Images
+
+\chapter{How Computers Create 3D Images}
+\label{chap:how_computers_create_3d_images}
+
+\section{Introduction}
+
+At its fundamental layer, a digital display monitor is an array of discrete, rectangular light-emitting elements called **pixels**. A modern $1920 \times 1080$ Full HD display contains over 2.07 million individual pixels, while a $3840 \times 2160$ 4K display contains over 8.29 million pixels. Each pixel typically consists of three sub-pixels—Red, Green, and Blue (RGB)—whose relative intensities combine to produce millions of distinct colors.
+
+Computers create 3D images by determining, for every single pixel on the display screen at every frame interval (e.g., 60 times per second), the exact color that represents the light arriving from the virtual 3D scene through an imaginary camera lens. This chapter explores the two foundational paradigms used to solve this problem—**Rasterization** and **Ray Tracing**—as well as the memory structures and spatial pipelines that make real-time 3D graphics possible.
+
+\section{Learning Objectives}
+
+By completing this chapter, you will be able to:
+\begin{itemize}
+    \item Explain how continuous 3D scenes are mapped onto discrete 2D pixel grids.
+    \item Compare and contrast the hardware mechanics of Rasterization and Ray Tracing.
+    \item Trace geometric primitives through the complete space transformation pipeline from Object Space to Screen Space.
+    \item Understand the internal memory layout of Framebuffers, Depth Buffers, and Stencil Buffers.
+    \item Calculate linear memory byte offsets for multi-channel 2D and 3D pixel buffers.
+\end{itemize}
+
+\section{Prerequisites}
+
+You should understand basic Cartesian 2D coordinates and 3D space definitions from Chapter \ref{chap:what_is_3d_development}.
+
+\section{Why This Topic Matters}
+
+Every single graphics framework—whether high-level like Three.js or low-level like WebGPU and Vulkan—is designed around managing pixel buffers and processing geometric transformations through standard space pipelines. Mastering these paradigms enables developers to diagnose rendering artifacts (such as aliasing, depth z-fighting, and tearing) and write memory-efficient graphics code.
+
+\section{Visual Intuition}
+
+The core task of 3D image creation is projecting continuous geometry onto a discrete pixel raster:
+
+\begin{center}
+\begin{tikzpicture}[scale=0.85]
+% Continuous 3D Triangle in space
+\draw[thick, primaryblue, fill=primaryblue!10] (0,1) node[above]{$V_0(x_0,y_0,z_0)$} -- (4,4) node[above]{$V_1(x_1,y_1,z_1)$} -- (3,0) node[below]{$V_2(x_2,y_2,z_2)$} -- cycle;
+\node at (2.2, 1.8) {\textbf{Continuous 3D Primitive}};
+
+\draw[-Stealth, ultra thick, secondaryteal] (4.5, 2) -- (6.5, 2) node[midway, above, font=\footnotesize\bfseries]{Rasterization};
+
+% Grid Screen Space
+\draw[step=0.5cm, gray!40, thin] (7, 0) grid (11, 4);
+\draw[thick, darkgray] (7, 0) rectangle (11, 4);
+
+% Rasterized Filled Pixels
+\fill[accentorange!80] (8.0, 1.5) rectangle (8.5, 2.0);
+\fill[accentorange!80] (8.5, 1.5) rectangle (9.0, 2.0);
+\fill[accentorange!80] (8.5, 2.0) rectangle (9.0, 2.5);
+\fill[accentorange!80] (8.5, 2.5) rectangle (9.0, 3.0);
+\fill[accentorange!80] (9.0, 2.0) rectangle (9.5, 2.5);
+\fill[accentorange!80] (9.0, 2.5) rectangle (9.5, 3.0);
+\fill[accentorange!80] (9.0, 3.0) rectangle (9.5, 3.5);
+\fill[accentorange!80] (9.5, 1.0) rectangle (10.0, 1.5);
+\fill[accentorange!80] (9.5, 1.5) rectangle (10.0, 2.0);
+\fill[accentorange!80] (9.5, 2.0) rectangle (10.0, 2.5);
+
+\node[below=0.2cm] at (9,0) {\textbf{Discrete Pixel Raster}};
+\end{tikzpicture}
+\end{center}
+
+\section{Core Concepts}
+
+\begin{definition}[Rasterization]
+Rasterization is an **object-order** rendering approach. The graphics pipeline iterates over every 3D geometric primitive (triangle) in the scene, projects its vertices onto screen space, determines which screen pixels fall within the triangle's boundaries (coverage testing), and shades those pixels.
+\end{definition}
+
+\begin{definition}[Ray Tracing]
+Ray Tracing is an **image-order** rendering approach. For each pixel on the screen, the algorithm constructs an imaginary light ray starting from the camera location, casts it through the pixel into the 3D scene, and tests for geometric intersections against all objects in the scene to compute lighting and reflections.
+\end{definition}
+
+\begin{keyidea}[Space Transformation Pipeline]
+Geometry moves through six fundamental coordinate spaces during rendering:
+$$\text{Object Space} \longrightarrow \text{World Space} \longrightarrow \text{View Space} \longrightarrow \text{Clip Space} \longrightarrow \text{NDC} \longrightarrow \text{Screen Space}$$
+\end{keyidea}
+
+\section{Mathematical Foundations}
+
+\subsection{Framebuffer Memory Offsets}
+A 2D color buffer (framebuffer) of width $W$ and height $H$ with $C$ color channels (e.g., $C=4$ for RGBA) is stored in system memory or VRAM as a contiguous 1D linear array. The byte index $I$ corresponding to a pixel at column coordinate $x \in [0, W-1]$ and row coordinate $y \in [0, H-1]$ is given by:
+
+\begin{equation}
+I(x, y) = (y \cdot W + x) \cdot C
+\label{eq:framebuffer_index}
+\end{equation}
+
+Where:
+\begin{itemize}
+    \item $x$: Horizontal pixel index (column from left $0$ to $W-1$).
+    \item $y$: Vertical pixel index (row from top/bottom $0$ to $H-1$).
+    \item $W$: Total width of the image buffer in pixels.
+    \item $C$: Bytes per pixel (e.g., 3 for RGB24, 4 for RGBA32, 16 for RGBA32F floating-point).
+\end{itemize}
+
+\subsection{Normalized Color Mapping}
+8-bit integer color components $C_{\text{int}} \in [0, 255]$ map linearly to normalized floating-point color values $C_{\text{float}} \in [0.0, 1.0]$ used by shader programs:
+
+\begin{equation}
+C_{\text{float}} = \frac{C_{\text{int}}}{255.0}, \quad C_{\text{int}} = \lfloor C_{\text{float}} \cdot 255.0 + 0.5 \rfloor
+\end{equation}
+
+\section{Detailed Technical Explanation}
+
+\subsection{The Coordinate Space Transformation Pipeline}
+
+The conversion of a 3D vertex position from local mesh coordinates into screen pixel coordinates follows a rigorous pipeline of matrix multiplications:
+
+\begin{center}
+\begin{tikzpicture}[
+  node distance=1.0cm,
+  spacebox/.style={rectangle, draw=primaryblue, fill=codebg, thick, rounded corners, align=center, font=\small\bfseries, minimum width=3.8cm, minimum height=0.9cm},
+  arrow/.style={-Stealth, thick, color=secondaryteal}
+]
+
+\node[spacebox] (obj) {Object Space\\(Local Mesh Coordinates)};
+\node[spacebox, right=of obj] (world) {World Space\\(Global Scene Coordinates)};
+\node[spacebox, right=of world] (view) {View / Eye Space\\(Camera-Centric Coordinates)};
+
+\node[spacebox, below=1.2cm of view] (clip) {Clip Space\\(Homogeneous Coordinates)};
+\node[spacebox, left=of clip] (ndc) {NDC Space\\(Normalized $[-1, 1]^3$)};
+\node[spacebox, left=of ndc] (screen) {Screen Space\\(Pixel Coordinates $[0, W] \times [0, H]$)};
+
+\draw[arrow] (obj) -- node[above, font=\tiny\bfseries]{$\bm{M}_{\text{Model}}$} (world);
+\draw[arrow] (world) -- node[above, font=\tiny\bfseries]{$\bm{M}_{\text{View}}$} (view);
+\draw[arrow] (view) -- node[right, font=\tiny\bfseries]{$\bm{M}_{\text{Proj}}$} (clip);
+\draw[arrow] (clip) -- node[above, font=\tiny\bfseries]{Perspective Div ($/w$)} (ndc);
+\draw[arrow] (ndc) -- node[above, font=\tiny\bfseries]{Viewport Transform} (screen);
+
+\end{tikzpicture}
+\end{center}
+
+1. **Object Space:** Local coordinate system defined by the 3D artist in Blender (e.g., origin $(0,0,0)$ located at the center of a character's feet).
+2. **World Space:** Common global coordinate system where all scene entities, lights, and cameras are positioned and rotated.
+3. **View Space (Eye Space):** World space transformed such that the camera sits at the origin $(0,0,0)$ facing down the $-Z$ axis.
+4. **Clip Space:** Homogeneous 4D space resulting from perspective projection matrix application. Primitives outside clip boundaries are clipped.
+5. **Normalized Device Coordinates (NDC):** 3D cube range $[-1, 1]^3$ obtained by dividing $(x', y', z')$ by homogeneous component $w'$.
+6. **Screen Space:** Physical 2D pixel coordinates matched to display resolution viewport dimensions.
+
+\subsection{Object-Order vs. Image-Order Rendering}
+
+\begin{table}[h]
+\centering
+\caption{Architectural Comparison: Rasterization vs. Ray Tracing}
+\label{tab:raster_vs_raytracing}
+\begin{tabular}{lll}
+\toprule
+\textbf{Property} & \textbf{Rasterization (Object-Order)} & \textbf{Ray Tracing (Image-Order)} \\
+\midrule
+\textbf{Loop Structure} & Outer: Triangles, Inner: Pixels & Outer: Pixels, Inner: Scene Geometry \\
+\textbf{Primary Hardware} & GPUs (ROPs, Raster Units) & RT Cores, BVH Accelerators \\
+\textbf{Reflections / Shadows} & Approximated (Shadow maps, Cubemaps) & Physically Exact (Primary \& Secondary Rays) \\
+\textbf{Performance Scaling} & $O(N_{\text{triangles}} \cdot \text{Coverage})$ & $O(N_{\text{pixels}} \cdot \log(N_{\text{triangles}}))$ \\
+\textbf{Primary Use Case} & Real-time games, Interactive web & Film rendering, Offline PBR, Hybrid GPUs \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Complete Code Implementation}
+
+The following self-contained C++17 application generates a procedural 3D color gradient and renders a ray-traced 3D sphere into a memory framebuffer, exporting the result to a uncompressed **PPM (Portable Pixmap)** binary image file.
+
+\begin{lstlisting}[language=C++, caption={Complete C++17 Procedural Image Exporter and Ray-Sphere Renderer}, label={lst:cpp_ppm_exporter}]
+#include <iostream>
+#include <fstream>
+#include <vector>
+#include <cmath>
+
+struct Vector3 {
+    float x, y, z;
+
+    Vector3 operator+(const Vector3& v) const { return {x + v.x, y + v.y, z + v.z}; }
+    Vector3 operator-(const Vector3& v) const { return {x - v.x, y - v.y, z - v.z}; }
+    Vector3 operator*(float s) const { return {x * s, y * s, z * s}; }
+    
+    float dot(const Vector3& v) const { return x * v.x + y * v.y + z * v.z; }
+    Vector3 normalize() const {
+        float len = std::sqrt(x * x + y * y + z * z);
+        return {x / len, y / len, z / len};
+    }
+};
+
+struct Ray {
+    Vector3 origin;
+    Vector3 direction;
+};
+
+// Check ray intersection with sphere centered at 'center' with radius 'r'
+bool hit_sphere(const Vector3& center, float radius, const Ray& ray, float& t_hit, Vector3& normal_out) {
+    Vector3 oc = ray.origin - center;
+    float a = ray.direction.dot(ray.direction);
+    float b = 2.0f * oc.dot(ray.direction);
+    float c = oc.dot(oc) - radius * radius;
+    float discriminant = b * b - 4.0f * a * c;
+
+    if (discriminant < 0.0f) {
+        return false;
+    }
+
+    t_hit = (-b - std::sqrt(discriminant)) / (2.0f * a);
+    Vector3 hit_point = ray.origin + ray.direction * t_hit;
+    normal_out = (hit_point - center).normalize();
+    return true;
+}
+
+int main() {
+    const int width = 800;
+    const int height = 600;
+    const int channels = 3; // RGB
+
+    // Allocate contiguous linear 1D Framebuffer
+    std::vector<unsigned char> framebuffer(width * height * channels);
+
+    Vector3 camera_origin = {0.0f, 0.0f, 0.0f};
+    Vector3 sphere_center = {0.0f, 0.0f, -3.0f};
+    float sphere_radius = 1.0f;
+    Vector3 light_direction = Vector3{1.0f, 1.0f, -1.0f}.normalize();
+
+    float aspect_ratio = static_cast<float>(width) / static_cast<float>(height);
+
+    for (int y = 0; y < height; ++y) {
+        for (int x = 0; x < width; ++x) {
+            // Map pixel coordinate to Normalized Device Coordinates [-1, 1]
+            float u = (2.0f * (x + 0.5f) / width - 1.0f) * aspect_ratio;
+            float v = 1.0f - 2.0f * (y + 0.5f) / height;
+
+            Ray ray{camera_origin, Vector3{u, v, -1.0f}.normalize()};
+
+            float t_hit = 0.0f;
+            Vector3 normal;
+            Vector3 color;
+
+            if (hit_sphere(sphere_center, sphere_radius, ray, t_hit, normal)) {
+                // Lambertian diffuse shading
+                float diffuse = std::max(0.0f, normal.dot(light_direction * -1.0f));
+                color = Vector3{0.2f, 0.6f, 1.0f} * (diffuse + 0.1f); // Blue metallic sphere with ambient light
+            } else {
+                // Procedural background sky gradient
+                float t = 0.5f * (v + 1.0f);
+                color = Vector3{1.0f, 1.0f, 1.0f} * (1.0f - t) + Vector3{0.5f, 0.7f, 1.0f} * t;
+            }
+
+            // Calculate contiguous memory buffer offset (Equation 2.1)
+            int index = (y * width + x) * channels;
+            framebuffer[index + 0] = static_cast<unsigned char>(std::min(255.0f, color.x * 255.0f)); // R
+            framebuffer[index + 1] = static_cast<unsigned char>(std::min(255.0f, color.y * 255.0f)); // G
+            framebuffer[index + 2] = static_cast<unsigned char>(std::min(255.0f, color.z * 255.0f)); // B
+        }
+    }
+
+    // Export raw RGB memory buffer to PPM image format
+    std::ofstream out("render_output.ppm", std::ios::binary);
+    out << "P6\n" << width << " " << height << "\n255\n";
+    out.write(reinterpret_cast<const char*>(framebuffer.data()), framebuffer.size());
+    out.close();
+
+    std::cout << "Successfully rendered image to render_output.ppm (" << width << "x" << height << ")\n";
+    return 0;
+}
+\end{lstlisting}
+
+\section{Common Mistakes \& Pitfalls}
+
+\begin{commonmistake}[Row-Major vs. Column-Major Buffer Indexing]
+Flipping vertical pixel order ($y$ vs. $H - 1 - y$) is a universal source of inverted texture bugs. OpenGL expects image origin at bottom-left $(0,0)$, whereas standard web browsers (HTML Canvas), DirectX, and image files (PNG/JPEG) store origins at top-left $(0,0)$.
+\end{commonmistake}
+
+\begin{debugging}[Diagnosing Depth Z-Fighting]
+Z-fighting occurs when two coplanar surfaces share nearly identical depth values in NDC space, causing flickering pixels. Fix z-fighting by bringing the camera near plane further out ($z_{\text{near}} > 0.1$) or utilizing higher precision 32-bit floating-point depth buffers (\texttt{DEPTH24\_STENCIL8} or \texttt{DEPTH32F}).
+\end{debugging}
+
+\section{Performance Considerations}
+
+\begin{performance}[Double Buffering and V-Sync]
+To avoid screen tearing (where the display reads from a framebuffer while the GPU is actively overwriting it), graphics systems utilize **Double Buffering** (Front Buffer displayed, Back Buffer rendered) and **Vertical Synchronization (V-Sync)** to swap buffers exclusively during display hardware refresh intervals.
+\end{performance}
+
+\section{Summary \& Visual Takeaway}
+
+\begin{summary}[Chapter Key Takeaways]
+\begin{itemize}
+    \item 3D images are generated by projecting space primitives onto a contiguous 1D linear array representing 2D screen pixels.
+    \item Rasterization processes geometric triangles (object-order), while Ray Tracing projects camera light rays (image-order).
+    \item The space transformation pipeline transforms vertices: $\text{Object} \to \text{World} \to \text{View} \to \text{Clip} \to \text{NDC} \to \text{Screen}$.
+\end{itemize}
+\end{summary}
+
+\section{Exercises \& Projects}
+
+\begin{exercise}[Framebuffer Byte Size Calculation]
+Compute the exact memory footprint in Megabytes (MB) required to store a 4K frame ($3840 \times 2160$) with an RGBA 32-bit float color buffer and a 32-bit float depth buffer.
+\end{exercise}
+
+\begin{project}[Ray-Traced Multi-Sphere Scene]
+Modify Listing \ref{lst:cpp_ppm_exporter} to render multiple spheres with differing radii and materials (metallic specular reflection vs. Lambertian diffuse).
+\end{project}
+
+\begin{challenge}[Barycentric Triangle Rasterizer]
+Implement a pure C++ software rasterizer function that takes three 2D screen points $(p_0, p_1, p_2)$ with per-vertex RGB colors and draws a smooth color-interpolated triangle into a raw pixel buffer.
+\end{challenge}
+
+\section{Further Reading}
+
+\begin{itemize}
+    \item Akenine-Möller, T. et al. \textit{Real-Time Rendering, 4th Edition} (Chapter 2: The Graphics Rendering Pipeline) \cite{akeley2018real}.
+    \item Pharr, M., Jakob, W., \& Humphreys, G. \textit{Physically Based Rendering: From Theory to Implementation} \cite{pharr2016physically}.
+\end{itemize}

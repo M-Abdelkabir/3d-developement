@@ -1,0 +1,61 @@
+% Chapter 75: WebAssembly & Engine Ports
+
+\chapter{WebAssembly \& Engine Ports}
+\label{chap:webassembly_engine_ports}
+
+\section{Introduction}
+WebAssembly enables running native-like engines in the browser; porting requires attention to compilation, memory, and I/O.
+
+\section{Learning Objectives}
+\begin{itemize}
+	\item Understand Emscripten, WASI, and runtime constraints for engine ports.
+	\item Migrate resource IO and threading models for the web.
+\end{itemize}
+
+\section{Prerequisites}
+Familiarity with native build systems and basic browser APIs.
+
+\section{Core Concepts (TikZ)}
+\begin{center}
+\begin{tikzpicture}[node distance=1cm,auto]
+	\node[draw,rounded corners] (native) {Native Engine};
+	\node[draw,rounded corners,right=of native] (wasm) {WebAssembly Module};
+	\node[draw,rounded corners,right=of wasm] (browser) {Browser APIs};
+	\draw[->] (native) -- (wasm) -- (browser);
+\end{tikzpicture}
+\end{center}
+
+\section{Detailed Explanation \& Real-World Code Example}
+Discuss memory growth, JS bindings, and strategies to port file IO and threading.
+
+\section{Code Walkthrough}
+Show Emscripten glue, function exports/imports, and async resource loading.
+
+\section{Common Mistakes / Anti-Patterns}
+\begin{itemize}
+	\item Assuming native threading semantics without adapting to web workers.
+\end{itemize}
+
+\section{Performance / Security Considerations}
+Consider WASM memory sizing, GC interaction, and sandboxing constraints.
+
+\section{Testing Strategy}
+Run cross-browser tests and measure memory and startup times.
+
+\section{Summary}
+Porting engines to WASM requires rethinking IO and concurrency, but enables broad distribution.
+
+\section{Exercises}
+\begin{enumerate}
+	\item Port a small renderer function to WASM and call it from JavaScript.
+\end{enumerate}
+
+\section{Mini-Project}
+Compile a tiny native renderer to WASM, add a JS UI, and profile runtime performance.
+
+\section{In-Depth Internals}
+Discuss linear memory layout, Emscripten FS, and asyncify for blocking calls.
+
+\section{Extended Example \& Test}
+Provide a demo harness that loads the WASM engine and verifies render output consistency.
+

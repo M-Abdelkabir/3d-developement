@@ -1,0 +1,60 @@
+% Chapter 92: Automation for Builds & Content
+
+\chapter{Automation for Builds \& Content}
+\label{chap:automation_builds}
+
+\section{Introduction}
+Automation reduces manual steps for builds and content exports, enabling reproducible and fast iteration.
+
+\section{Learning Objectives}
+\begin{itemize}
+	\item Automate build steps, content exports, and CI integration for reproducibility.
+\end{itemize}
+
+\section{Prerequisites}
+Familiarity with build tools (Make, CMake, Gradle), CI systems, and scripting languages.
+
+\section{Core Concepts (TikZ)}
+\begin{center}
+\begin{tikzpicture}[node distance=1cm,auto]
+	\node[draw,rounded corners] (repo) {Repository};
+	\node[draw,rounded corners,right=of repo] (ci) {CI Pipeline};
+	\node[draw,rounded corners,right=of ci] (art) {Artifact Store};
+	\draw[->] (repo) -- (ci) -- (art);
+\end{tikzpicture}
+\end{center}
+
+\section{Detailed Explanation \& Real-World Code Example}
+Discuss build matrices, caching, and artifact promotion across environments.
+
+\section{Code Walkthrough}
+Show sample CI config for building and packaging content with cache keys.
+
+\section{Common Mistakes / Anti-Patterns}
+\begin{itemize}
+	\item Running heavy tasks on every commit instead of using incremental triggers.
+\end{itemize}
+
+\section{Performance / Security Considerations}
+Secure CI secrets, limit artifact retention, and optimize cache-hit strategies.
+
+\section{Testing Strategy}
+Use staged pipelines with smoke tests and platform-specific validation steps.
+
+\section{Summary}
+Automating builds and content exports accelerates iteration and reduces human error.
+
+\section{Exercises}
+\begin{enumerate}
+	\item Create a CI job that builds assets and uploads artifacts to a storage bucket.
+\end{enumerate}
+
+\section{Mini-Project}
+Implement a full CI pipeline that builds native code, runs tests, and publishes nightly builds.
+
+\section{In-Depth Internals}
+Discuss distributed caches, cache invalidation, and reproducible environment setup.
+
+\section{Extended Example \& Test}
+Provide CI configs and scripts with local reproducibility instructions.
+

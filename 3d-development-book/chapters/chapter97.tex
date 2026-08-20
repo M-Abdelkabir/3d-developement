@@ -1,0 +1,61 @@
+% Chapter 97: SIMD & Low-Level Platform Optimizations
+
+\chapter{SIMD \& Low-Level Platform Optimizations}
+\label{chap:simd_optimizations}
+
+\section{Introduction}
+SIMD and platform-specific optimizations accelerate math and inner loops when used carefully and portably.
+
+\section{Learning Objectives}
+\begin{itemize}
+	\item Apply SIMD vectorization to core math routines and use intrinsics safely.
+	\item Measure and verify correctness across platforms.
+\end{itemize}
+
+\section{Prerequisites}
+Understanding of CPU vector units, compiler intrinsics, and alignment rules.
+
+\section{Core Concepts (TikZ)}
+\begin{center}
+\begin{tikzpicture}[node distance=1cm,auto]
+	\node[draw,rounded corners] (scalar) {Scalar Loop};
+	\node[draw,rounded corners,right=of scalar] (simd) {SIMD Vectorized};
+	\node[draw,rounded corners,right=of simd] (bench) {Bench/Verify};
+	\draw[->] (scalar) -- (simd) -- (bench);
+\end{tikzpicture}
+\end{center}
+
+\section{Detailed Explanation \& Real-World Code Example}
+Discuss portability strategies: compiler auto-vectorization, intrinsics wrappers, and fallbacks.
+
+\section{Code Walkthrough}
+Show a vectorized dot-product using portable intrinsics and a scalar fallback.
+
+\section{Common Mistakes / Anti-Patterns}
+\begin{itemize}
+	\item Over-relying on intrinsics without providing safe fallbacks for other targets.
+\end{itemize}
+
+\section{Performance / Security Considerations}
+Ensure alignment, avoid undefined behavior, and validate results with unit tests.
+
+\section{Testing Strategy}
+Compare outputs against scalar baselines and run cross-platform performance tests.
+
+\section{Summary}
+SIMD offers large speedups for data-parallel code but requires careful portability and testing.
+
+\section{Exercises}
+\begin{enumerate}
+	\item Implement a SIMD-accelerated vector dot product with scalar fallback and test correctness.
+\end{enumerate}
+
+\section{Mini-Project}
+Profile a math-heavy module and apply SIMD optimizations where hotspots are identified.
+
+\section{In-Depth Internals}
+Discuss instruction sets (SSE/AVX/NEON), lane widths, and instruction throughput.
+
+\section{Extended Example \& Test}
+Provide cross-platform test harness and benchmarks comparing scalar vs SIMD implementations.
+

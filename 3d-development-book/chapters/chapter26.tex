@@ -1,0 +1,200 @@
+% Chapter 26: Lighting Models (Phong vs. PBR)
+
+\chapter{Lighting Models (Phong vs. PBR)}
+\label{chap:lighting_models}
+
+\section{Introduction}
+
+The geometry of a 3D mesh gives an object its shape, but the calculation of light bouncing off that geometry is what gives it material substance—wood, metal, plastic, or skin. In computer graphics, we do not simulate trillions of individual photons bouncing around a room; that would take hours per frame. Instead, we use mathematical approximations called **Lighting Models**.
+
+For decades, the standard was the **Phong Reflection Model**, a clever mathematical hack that looks decent but defies the laws of physics. Today, the industry standard is **Physically Based Rendering (PBR)**, a framework that forces lighting calculations to obey the conservation of energy. This chapter explores the legacy Blinn-Phong model to establish fundamental lighting vectors, setting the stage for the transition to true PBR.
+
+\section{Learning Objectives}
+
+By completing this chapter, you will be able to:
+\begin{itemize}
+    \item Identify the three primary vectors required for lighting: Normal ($N$), Light ($L$), and View ($V$).
+    \item Understand the Ambient, Diffuse, and Specular components of the Phong model.
+    \item Write a complete GLSL Fragment Shader implementing Blinn-Phong illumination.
+    \item Explain the concept of Energy Conservation and why Phong fails to adhere to it.
+    \item Implement Gamma Correction to ensure lighting calculations occur in linear color space.
+\end{itemize}
+
+\section{Prerequisites}
+
+You should understand Dot Products and Vector Normalization from Chapter \ref{chap:scalars_vectors_and_vector_spaces}, and GLSL Fragment Shaders from Chapter \ref{chap:glsl_shaders_and_uniforms}.
+
+\section{Why This Topic Matters}
+
+If you attempt to learn PBR without first understanding the dot products of the $N, L,$ and $V$ vectors in the simpler Phong model, the PBR equations will look like incomprehensible academic noise. Furthermore, many mobile games and stylized artistic games (like *The Legend of Zelda: Breath of the Wild*) still rely heavily on modified Phong algorithms rather than full PBR.
+
+\section{Visual Intuition}
+
+The core vectors used to calculate how light bounces from a surface into the camera are illustrated below:
+
+\begin{center}
+\begin{tikzpicture}[scale=1.5]
+
+% Surface
+\draw[ultra thick, primaryblue] (-2, 0) -- (3, 0) node[right, font=\bfseries]{Surface};
+
+% Intersection Point
+\filldraw[black] (0,0) circle (2pt) node[below right]{$P$};
+
+% Normal Vector (N)
+\draw[->, ultra thick, secondaryteal] (0,0) -- (0, 2) node[above, font=\bfseries]{$N$ (Normal)};
+
+% Light Vector (L)
+\draw[->, ultra thick, accentorange] (0,0) -- (-1.5, 1.5) node[above left, font=\bfseries]{$L$ (Light Dir)};
+\filldraw[accentorange] (-1.7, 1.7) circle (4pt) node[above left]{Light Source};
+
+% View Vector (V)
+\draw[->, ultra thick, boxpurple] (0,0) -- (2.0, 1.0) node[above right, font=\bfseries]{$V$ (View Dir)};
+\filldraw[boxpurple] (2.2, 1.1) circle (3pt) node[above right]{Camera};
+
+% Reflection Vector (R) - Optional for standard Phong, but good for visualization
+\draw[->, thick, dashed, gray] (0,0) -- (1.5, 1.5) node[above right, font=\bfseries]{$R$ (Reflection)};
+
+% Angles
+\draw[thick, secondaryteal] (0,0.5) arc (90:135:0.5);
+\node[font=\small\bfseries] at (-0.3, 0.7) {$\theta$};
+
+\draw[thick, gray] (0,0.5) arc (90:45:0.5);
+\node[font=\small\bfseries] at (0.3, 0.7) {$\theta$};
+
+\node[font=\small, align=center, text width=6cm] at (0, -1.0) {
+The Diffuse brightness is determined by $N \cdot L = \cos(\theta)$.\\
+If the light is directly above ($0^\circ$), brightness is $1.0$.
+};
+
+\end{tikzpicture}
+\end{center}
+
+\section{Core Concepts}
+
+\begin{definition}[The Three Phong Components]
+The Phong model approximates lighting by summing three distinct visual elements:
+1. **Ambient:** A constant base color to prevent shadows from being pitch black (faking global illumination).
+2. **Diffuse (Lambertian):** The matte color of the object. Brighter when the surface directly faces the light ($N \cdot L$).
+3. **Specular:** The bright, shiny reflection of the light bulb itself. Brighter when the camera looks directly down the reflection vector.
+\end{definition}
+
+\begin{definition}[Energy Conservation]
+In the real world, a surface cannot reflect more light than it receives. If a surface is highly polished (specular), it acts like a mirror, meaning less light scatters diffusely. The Phong model violates this; you can arbitrarily set the Diffuse and Specular sliders to maximum, causing the object to magically emit more energy than the light source provided. PBR fixes this via the equation: $Diffuse + Specular = 1.0$.
+\end{definition}
+
+\begin{definition}[Blinn-Phong Optimization]
+Calculating the exact Reflection vector $R$ for the Specular highlight is computationally expensive. Jim Blinn introduced an optimization: calculate the **Halfway Vector ($H$)** halfway between the Light ($L$) and View ($V$) vectors. The specular intensity is then calculated using $(N \cdot H)$, which is much faster for GPUs.
+\end{definition}
+
+\section{Detailed Technical Explanation}
+
+\subsection{Gamma Correction (Linear Color Space)}
+
+CRT and LCD monitors do not display brightness linearly. If you tell a monitor to display 50\% gray $(0.5)$, it physically outputs a brightness of roughly 22\%. Monitors inherently apply an exponential curve (Gamma 2.2) to make dark colors darker, matching the logarithmic sensitivity of the human eye.
+
+If your shader calculates lighting using $N \cdot L = 0.5$, and you output $0.5$ directly to the screen, the monitor will darken it to 22\%, resulting in heavily crushed, overly dark shadows. You must perform all lighting math in **Linear Space**, and then apply **Gamma Correction** as the very last line of your Fragment Shader by raising the color to the power of $(1.0 / 2.2)$.
+
+\section{Complete Code Implementation}
+
+\begin{lstlisting}[language=C++, caption={Complete GLSL Blinn-Phong Fragment Shader}, label={lst:glsl_blinn_phong}]
+#version 460 core
+
+// Interpolated inputs from Vertex Shader
+in vec3 vFragPos; // World Space position of the pixel
+in vec3 vNormal;  // World Space normal vector
+in vec2 vUV;
+
+out vec4 FragColor;
+
+// Uniforms
+uniform vec3 uLightPos;   // World Space Light Position
+uniform vec3 uCameraPos;  // World Space Camera Position
+uniform vec3 uLightColor; // RGB Color of the Light
+uniform vec3 uObjectColor;// RGB Base color (Albedo)
+
+void main() {
+    // 1. Ensure vectors are perfectly normalized after interpolation
+    vec3 N = normalize(vNormal);
+    vec3 L = normalize(uLightPos - vFragPos);
+    vec3 V = normalize(uCameraPos - vFragPos);
+    
+    // 2. Ambient Component (Constant 10% base light)
+    float ambientStrength = 0.1;
+    vec3 ambient = ambientStrength * uLightColor;
+    
+    // 3. Diffuse Component (Lambert's Cosine Law)
+    // max() prevents negative light when the light is behind the surface
+    float diff = max(dot(N, L), 0.0);
+    vec3 diffuse = diff * uLightColor;
+    
+    // 4. Specular Component (Blinn-Phong Halfway Vector)
+    vec3 H = normalize(L + V); // Halfway vector
+    float spec = 0.0;
+    if (diff > 0.0) { // Only calculate specular if the surface faces the light
+        // 32.0 is the "Shininess" exponent. Higher = sharper, smaller highlight.
+        spec = pow(max(dot(N, H), 0.0), 32.0); 
+    }
+    vec3 specular = 0.5 * spec * uLightColor; // 0.5 is the Specular Strength
+    
+    // 5. Combine lighting components with the object's base color
+    vec3 linearColor = (ambient + diffuse + specular) * uObjectColor;
+    
+    // 6. Gamma Correction (Convert Linear Space to sRGB Monitor Space)
+    float gamma = 2.2;
+    vec3 gammaCorrectedColor = pow(linearColor, vec3(1.0 / gamma));
+    
+    FragColor = vec4(gammaCorrectedColor, 1.0);
+}
+\end{lstlisting}
+
+\section{Common Mistakes \& Pitfalls}
+
+\begin{commonmistake}[Normal Interpolation Denormalization]
+In the Vertex Shader, you might have perfectly normalized normal vectors. However, when the hardware rasterizer linearly interpolates those vectors across the triangle to feed the Fragment Shader, the resulting vector length usually shrinks to $< 1.0$. You must *always* call \texttt{normalize(vNormal)} inside the Fragment Shader before executing dot products.
+\end{commonmistake}
+
+\begin{warning}[Lighting in Different Coordinate Spaces]
+You cannot calculate lighting if $N$ is in World Space, $L$ is in View Space, and $V$ is in Local Space. All vectors must mathematically exist in the exact same coordinate space. The standard convention is to perform all lighting calculations in **World Space**.
+\end{warning}
+
+\section{Debugging \& Best Practices}
+
+\begin{debugging}[Visualizing the Dot Product]
+If your lighting is rendering completely black, isolate the diffuse component. Change the last line of your shader to: \texttt{FragColor = vec4(vec3(diff), 1.0);}. This will render the mesh in pure grayscale based on the light angle. If the object is still black, your normals are likely inverted or you are subtracting the light vectors backwards (e.g., $FragPos - LightPos$ instead of $LightPos - FragPos$).
+\end{debugging}
+
+\section{Performance Considerations}
+
+\begin{performance}[Forward vs. Deferred Rendering]
+The shader above is a **Forward Renderer**. If you have 50 light bulbs in a room, you must loop the lighting math 50 times for every single pixel on every single object. If an object is hidden behind a wall, the GPU still calculates all 50 lights for it, only to overwrite it later (Overdraw). **Deferred Rendering** solves this by rendering only the geometry data to G-Buffers first, and calculating lighting strictly as a 2D post-processing step only for visible pixels.
+\end{performance}
+
+\section{Summary \& Visual Takeaway}
+
+\begin{summary}[Chapter Key Takeaways]
+\begin{itemize}
+    \item Phong lighting is an empirical hack summing Ambient, Diffuse, and Specular components.
+    \item Diffuse light is calculated using the dot product of the Normal and Light vectors ($N \cdot L$).
+    \item The Blinn-Phong optimization uses the Halfway Vector ($H$) instead of the Reflection vector for speed.
+    \item True Physically Based Rendering (PBR) enforces energy conservation, which Phong ignores.
+    \item Lighting math must be done in Linear Space and Gamma Corrected before output.
+\end{itemize}
+\end{summary}
+
+\section{Exercises \& Projects}
+
+\begin{exercise}[Directional Lights vs Point Lights]
+The code above implements a Point Light (it has a specific spatial position, and $L$ varies across the surface). Modify the shader to implement a Directional Light (like the Sun), where the Light Vector $L$ is a constant uniform direction for every pixel in the entire scene, regardless of position.
+\end{exercise}
+
+\begin{project}[Attenuation (Light Falloff)]
+Real light diminishes in intensity according to the Inverse Square Law. Add distance attenuation to the shader. Calculate the distance $d = length(uLightPos - vFragPos)$, and multiply the final light intensity by $(1.0 / (d * d))$. Observe how the light now realistically fades out.
+\end{project}
+
+\section{Further Reading}
+
+\begin{itemize}
+    \item de Vries, J. \textit{LearnOpenGL} (Section: Basic Lighting) \cite{learnopengl}.
+    \item Akenine-Möller, T. et al. \textit{Real-Time Rendering, 4th Edition} (Chapter 9: Physically Based Shading) \cite{akeley2018real}.
+\end{itemize}

@@ -1,0 +1,60 @@
+% Chapter 88: Perception Models for Agents
+
+\chapter{Perception Models for Agents}
+\label{chap:perception_models}
+
+\section{Introduction}
+Perception models provide AI agents with sensory inputs—vision, hearing, and proximity—to drive believable behaviors.
+
+\section{Learning Objectives}
+\begin{itemize}
+	\item Implement raycast and vision-cone perception, and fuse multi-sensory inputs.
+\end{itemize}
+
+\section{Prerequisites}
+Familiarity with AI basics, spatial queries, and event systems.
+
+\section{Core Concepts (TikZ)}
+\begin{center}
+\begin{tikzpicture}[node distance=1cm,auto]
+	\node[draw,rounded corners] (agent) {Agent};
+	\node[draw,rounded corners,right=of agent] (sensors) {Sensors};
+	\node[draw,rounded corners,right=of sensors] (blackboard) {Blackboard};
+	\draw[->] (agent) -- (sensors) -- (blackboard);
+\end{tikzpicture}
+\end{center}
+
+\section{Detailed Explanation \& Real-World Code Example}
+Discuss vision cones, raycast sampling, hearing models, and sensory fusion.
+
+\section{Code Walkthrough}
+Show a simple vision-cone test and auditory event propagation.
+
+\section{Common Mistakes / Anti-Patterns}
+\begin{itemize}
+	\item Polling expensive spatial queries every frame instead of using event-driven updates.
+\end{itemize}
+
+\section{Performance / Security Considerations}
+Batch perception queries and use hierarchical culling to limit checks.
+
+\section{Testing Strategy}
+Deterministic tests for perception accuracy and stress tests for many agents.
+
+\section{Summary}
+Efficient perception systems combine accurate sensing with scalable query strategies.
+
+\section{Exercises}
+\begin{enumerate}
+	\item Implement a vision cone detector that reports visible entities within range.
+\end{enumerate}
+
+\section{Mini-Project}
+Create an agent simulation with multiple sensory modalities and behavioral responses.
+
+\section{In-Depth Internals}
+Discuss sampling strategies, sensor noise models, and event aggregation.
+
+\section{Extended Example \& Test}
+Provide test scenes to measure perception accuracy and CPU cost under load.
+

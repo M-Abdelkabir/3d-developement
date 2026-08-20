@@ -1,0 +1,61 @@
+% Chapter 76: Advanced Simulation Techniques
+
+\chapter{Advanced Simulation Techniques}
+\label{chap:advanced_simulation}
+
+\section{Introduction}
+Advanced simulation techniques cover particle systems, fluid solvers, cloth, and continuum methods for real-time and offline use.
+
+\section{Learning Objectives}
+\begin{itemize}
+	\item Implement stable particle and fluid simulations suitable for real-time systems.
+	\item Understand numerical stability and integration choices.
+\end{itemize}
+
+\section{Prerequisites}
+Knowledge of numerical methods, integration schemes, and computational stability.
+
+\section{Core Concepts (TikZ)}
+\begin{center}
+\begin{tikzpicture}[node distance=1cm,auto]
+	\node[draw,rounded corners] (particles) {Particle System};
+	\node[draw,rounded corners,right=of particles] (solver) {Solver};
+	\node[draw,rounded corners,right=of solver] (render) {Renderer};
+	\draw[->] (particles) -- (solver) -- (render);
+\end{tikzpicture}
+\end{center}
+
+\section{Detailed Explanation \& Real-World Code Example}
+Discuss SPH, position-based dynamics, and semi-Lagrangian methods for fluids.
+
+\section{Code Walkthrough}
+Show a basic particle update loop with neighbor search and constraint solving.
+
+\section{Common Mistakes / Anti-Patterns}
+\begin{itemize}
+	\item Using explicit integrators without substepping causing instability.
+\end{itemize}
+
+\section{Performance / Security Considerations}
+Optimize neighbor searches and parallelize solver passes where safe.
+
+\section{Testing Strategy}
+Use convergence tests and visual regression with known input scenarios.
+
+\section{Summary}
+Choosing the right solver and timestep strategy is crucial for stable simulations.
+
+\section{Exercises}
+\begin{enumerate}
+	\item Implement a simple SPH particle system and visualize density fields.
+\end{enumerate}
+
+\section{Mini-Project}
+Create a fluid demo with adjustable viscosity and boundary conditions.
+
+\section{In-Depth Internals}
+Discuss acceleration structures for neighbor queries and multi-scale simulation.
+
+\section{Extended Example \& Test}
+Provide reference scenes and automated checks for conservation and stability.
+

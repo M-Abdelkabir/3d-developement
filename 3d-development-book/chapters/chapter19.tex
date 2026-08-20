@@ -1,0 +1,279 @@
+% Chapter 19: Spatial Partitioning
+
+\chapter{Spatial Partitioning (Octrees and Grids)}
+\label{chap:spatial_partitioning}
+
+\section{Introduction}
+
+If a 3D scene contains 10,000 asteroids, checking every asteroid against every other asteroid for collisions requires $10,000 \times 10,000 = 100,000,000$ intersection tests every single frame. This $O(N^2)$ algorithmic complexity will instantly paralyze even the most powerful GPUs. 
+
+To solve this, rendering and physics engines rely on **Spatial Partitioning**. By dividing 3D space into hierarchical chunks, the engine can quickly mathematically discard vast swathes of empty space and only test objects that occupy the same local neighborhood. This chapter explores the theory and implementation of Grids, Quadtrees (2D), and Octrees (3D), bringing broad-phase collision complexity down to $O(N \log N)$.
+
+\section{Learning Objectives}
+
+By completing this chapter, you will be able to:
+\begin{itemize}
+    \item Understand how spatial partitioning reduces algorithmic collision complexity.
+    \item Compare Uniform Spatial Grids against hierarchical Octrees.
+    \item Grasp the mathematical subdivision rules for Octree bounding boundaries.
+    \item Implement a dynamic C++17 \texttt{Octree} that subdivides automatically upon reaching a capacity threshold.
+    \item Query the Octree efficiently to find all objects within a specific search volume.
+\end{itemize}
+
+\section{Prerequisites}
+
+You should understand AABB intersection math from Chapter \ref{chap:plane_equations_and_intersections}, and recursive memory structures from Chapter \ref{chap:data_oriented_programming}.
+
+\section{Why This Topic Matters}
+
+Without spatial partitioning, Open World games cannot exist. An engine cannot afford to check if the camera's view frustum intersects with a tree 5 miles behind the player. By placing the world into an Octree, the engine can prune the entire branch of the tree containing the forest behind the player in a single $O(1)$ AABB check.
+
+\section{Visual Intuition}
+
+The 2D equivalent of an Octree is a Quadtree, which illustrates the recursive spatial subdivision mechanism clearly:
+
+\begin{center}
+\begin{tikzpicture}[scale=1.1]
+
+% Quadtree Root Box
+\draw[thick, primaryblue, fill=codebg] (0,0) rectangle (6,6);
+\node[above, primaryblue, font=\bfseries] at (3,6) {Quadtree Recursive Subdivision (Capacity = 2)};
+
+% Level 1 Divisions
+\draw[thick, dashed, primaryblue] (3,0) -- (3,6);
+\draw[thick, dashed, primaryblue] (0,3) -- (6,3);
+
+% Level 2 Divisions (Top Right Node only)
+\draw[thick, dotted, secondaryteal] (4.5,3) -- (4.5,6);
+\draw[thick, dotted, secondaryteal] (3,4.5) -- (6,4.5);
+
+% Objects (Points)
+\filldraw[accentorange] (1.5, 4.5) circle (3pt) node[below right, font=\tiny\bfseries] {A};
+\filldraw[accentorange] (1.0, 1.0) circle (3pt) node[below right, font=\tiny\bfseries] {B};
+\filldraw[accentorange] (2.0, 2.0) circle (3pt) node[below right, font=\tiny\bfseries] {C};
+
+% Objects triggering subdivision in Top Right
+\filldraw[boxpurple] (4.0, 5.0) circle (3pt) node[below right, font=\tiny\bfseries] {D};
+\filldraw[boxpurple] (5.0, 5.5) circle (3pt) node[below right, font=\tiny\bfseries] {E};
+\filldraw[boxpurple] (5.5, 3.5) circle (3pt) node[below left, font=\tiny\bfseries] {F};
+
+\node[font=\tiny] at (1.5, 5.5) {Root $\rightarrow$ Top-Left};
+\node[font=\tiny] at (1.5, 2.5) {Root $\rightarrow$ Bottom-Left};
+
+\node[color=boxpurple, font=\tiny\bfseries, align=center] at (4.5, 1.5) {Empty\\(No Subdivision)};
+
+\end{tikzpicture}
+\end{center}
+
+\section{Core Concepts}
+
+\begin{definition}[Uniform Spatial Grid]
+A 3D array of identical cubic cells (voxels). Objects are hashed into the cell corresponding to their world position.
+- \textit{Pros:} $O(1)$ object insertion and lookup. Perfect for fluids or particles with uniform density.
+- \textit{Cons:} Massive memory waste for empty space. Cannot handle extremely large or extremely small objects elegantly.
+\end{definition}
+
+\begin{definition}[Octree]
+A 3D hierarchical tree structure where every internal node possesses exactly 8 children. 
+The Octree starts as a single massive AABB representing the entire world. When a node exceeds a predefined object capacity (e.g., 8 objects), it **subdivides**, splitting its AABB evenly into 8 smaller AABBs. Objects are then pushed down into the appropriate child node.
+- \textit{Pros:} Adapts memory perfectly to spatial density. Excellent for broad-phase culling.
+\end{definition}
+
+\begin{definition}[Morton Codes (Z-Order Curve)]
+A mathematical trick to map multi-dimensional 3D spatial data into a 1D linear array by interleaving the binary bits of the X, Y, and Z integer coordinates. This allows traversing a spatial Octree rapidly as a flat array in cache-friendly memory.
+\end{definition}
+
+\section{Detailed Technical Explanation}
+
+\subsection{The Octree Query Algorithm}
+
+When you query an Octree (e.g., "Give me all objects inside this Frustum bounding box"), the algorithm proceeds recursively:
+1. Does the Query Box intersect this Node's AABB? If no, `return` (Prune the branch).
+2. If yes, add all objects stored directly in this Node to the results list.
+3. If this Node has children, recursively call the Query function on all 8 children.
+
+\section{Complete Code Implementation}
+
+\begin{lstlisting}[language=C++, caption={Complete C++17 Octree Implementation}, label={lst:cpp_octree}]
+#include <iostream>
+#include <vector>
+#include <memory>
+
+// Forward declarations from previous chapters
+struct Vector3 { float x, y, z; };
+struct AABB {
+    Vector3 minBounds, maxBounds;
+    bool Intersects(const AABB& o) const {
+        return (minBounds.x <= o.maxBounds.x && maxBounds.x >= o.minBounds.x) &&
+               (minBounds.y <= o.maxBounds.y && maxBounds.y >= o.minBounds.y) &&
+               (minBounds.z <= o.maxBounds.z && maxBounds.z >= o.minBounds.z);
+    }
+    bool Contains(const Vector3& p) const {
+        return (p.x >= minBounds.x && p.x <= maxBounds.x) &&
+               (p.y >= minBounds.y && p.y <= maxBounds.y) &&
+               (p.z >= minBounds.z && p.z <= maxBounds.z);
+    }
+};
+
+struct SpatialEntity {
+    int id;
+    Vector3 position;
+};
+
+class OctreeNode {
+private:
+    static constexpr size_t MAX_CAPACITY = 4; // Subdivide after 4 objects
+
+    AABB boundary;
+    std::vector<SpatialEntity> objects;
+    std::unique_ptr<OctreeNode> children[8];
+    bool isLeaf{true};
+
+    void Subdivide() {
+        Vector3 size = {
+            (boundary.maxBounds.x - boundary.minBounds.x) / 2.0f,
+            (boundary.maxBounds.y - boundary.minBounds.y) / 2.0f,
+            (boundary.maxBounds.z - boundary.minBounds.z) / 2.0f
+        };
+        Vector3 center = {
+            boundary.minBounds.x + size.x,
+            boundary.minBounds.y + size.y,
+            boundary.minBounds.z + size.z
+        };
+
+        // Construct 8 child octants
+        // (Simplified logic: in a real engine, loop and calculate all 8 permutations)
+        // Child 0: Bottom-Left-Front
+        AABB c0 = {boundary.minBounds, center};
+        children[0] = std::make_unique<OctreeNode>(c0);
+        
+        // Child 7: Top-Right-Back
+        AABB c7 = {center, boundary.maxBounds};
+        children[7] = std::make_unique<OctreeNode>(c7);
+
+        // ... initialize children 1-6 similarly ...
+        
+        isLeaf = false;
+    }
+
+public:
+    explicit OctreeNode(const AABB& bounds) : boundary(bounds) {}
+
+    bool Insert(const SpatialEntity& entity) {
+        if (!boundary.Contains(entity.position)) {
+            return false; // Not in this node's spatial jurisdiction
+        }
+
+        if (isLeaf && objects.size() < MAX_CAPACITY) {
+            objects.push_back(entity);
+            return true;
+        }
+
+        if (isLeaf) {
+            Subdivide();
+            // Note: A full implementation would redistribute existing objects into children here
+        }
+
+        // Try pushing into children
+        for (int i = 0; i < 8; ++i) {
+            if (children[i] && children[i]->Insert(entity)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    void Query(const AABB& searchBox, std::vector<SpatialEntity>& results) const {
+        if (!boundary.Intersects(searchBox)) {
+            return; // Prune branch
+        }
+
+        // Check objects in this node
+        for (const auto& obj : objects) {
+            if (searchBox.Contains(obj.position)) {
+                results.push_back(obj);
+            }
+        }
+
+        // Check children
+        if (!isLeaf) {
+            for (int i = 0; i < 8; ++i) {
+                if (children[i]) {
+                    children[i]->Query(searchBox, results);
+                }
+            }
+        }
+    }
+};
+
+int main() {
+    std::cout << "=== 3D Engine Octree Demo ===\n";
+
+    AABB worldBounds{{-100.0f, -100.0f, -100.0f}, {100.0f, 100.0f, 100.0f}};
+    OctreeNode root(worldBounds);
+
+    root.Insert({1, {5.0f, 5.0f, 5.0f}});
+    root.Insert({2, {-50.0f, -50.0f, -50.0f}}); // Distant object
+
+    AABB searchArea{{0.0f, 0.0f, 0.0f}, {10.0f, 10.0f, 10.0f}};
+    std::vector<SpatialEntity> foundObjects;
+    root.Query(searchArea, foundObjects);
+
+    std::cout << "Objects found in search area: " << foundObjects.size() << "\n";
+    if (!foundObjects.empty()) {
+        std::cout << "Found Entity ID: " << foundObjects[0].id << "\n";
+    }
+
+    return 0;
+}
+\end{lstlisting}
+
+\section{Common Mistakes \& Pitfalls}
+
+\begin{commonmistake}[Infinite Recursion on Identical Positions]
+If you insert 5 objects with the exact same spatial coordinates $(1, 1, 1)$, and the node capacity is 4, the node will subdivide. However, all 5 objects will fall into the exact same child node, triggering another subdivision, ad infinitum, causing a Stack Overflow crash. Always bound the maximum depth of an Octree (e.g., \texttt{MAX\_DEPTH = 8}).
+\end{commonmistake}
+
+\begin{warning}[Straddling the Boundaries]
+If an entity is a large mesh (not a point), its AABB might overlap the dividing plane between two Octree nodes. It belongs in both children. Passing large objects down an Octree leads to extreme memory duplication. BVHs (Bounding Volume Hierarchies) solve this better than Octrees.
+\end{warning}
+
+\section{Debugging \& Best Practices}
+
+\begin{debugging}[Visualizing the Tree Depth]
+Write a debug renderer that draws the AABB wireframes of all Octree nodes. Color-code the boxes based on their depth level (e.g., Root = Red, Level 1 = Green, Level 2 = Blue). This immediately reveals if your tree is subdividing correctly based on object density.
+\end{debugging}
+
+\section{Performance Considerations}
+
+\begin{performance}[Pointer Chasing vs. Linearized Octrees]
+The provided C++ implementation uses \texttt{std::unique\_ptr}, which allocates nodes randomly on the heap. Traversing this tree causes constant L1/L2 Cache Misses (pointer chasing). AAA physics engines implement **Linearized Octrees**, storing all nodes sequentially in a massive \texttt{std::vector} and replacing pointers with integer index offsets.
+\end{performance}
+
+\section{Summary \& Visual Takeaway}
+
+\begin{summary}[Chapter Key Takeaways]
+\begin{itemize}
+    \item Spatial partitioning cuts collision complexity from $O(N^2)$ to $O(N \log N)$.
+    \item Octrees subdivide dense spatial regions recursively, saving memory in empty space.
+    \item Inserting meshes (instead of points) into Octrees requires handling boundary straddling carefully.
+    \item Cache-misses dominate tree traversal performance; DOD linearized trees are mandatory for production engines.
+\end{itemize}
+\end{summary}
+
+\section{Exercises \& Projects}
+
+\begin{exercise}[Dynamic Octree Expansion]
+The provided Octree expects a fixed global \texttt{worldBounds}. If a player walks outside this box, the game breaks. Implement logic to dynamically generate a new Root node that encompasses the old root and the new out-of-bounds space.
+\end{exercise}
+
+\begin{project}[Morton Code Hashing]
+Write a function that takes a 3D coordinate $(X, Y, Z)$ and interleaves their binary bits to produce a 64-bit integer Morton Code. Use this code to sort a flat \texttt{std::vector} of entities spatially.
+\end{project}
+
+\section{Further Reading}
+
+\begin{itemize}
+    \item Ericson, C. \textit{Real-Time Collision Detection} (Chapter 7: Spatial Partitioning) \cite{akeley2018real}.
+    \item Pharr, M. et al. \textit{Physically Based Rendering} (Chapter 4: Primitives and Intersection Acceleration) \cite{pharr2016physically}.
+\end{itemize}

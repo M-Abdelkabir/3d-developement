@@ -1,0 +1,61 @@
+
+% Chapter 55: Cross-Platform Packaging
+
+\chapter{Cross-Platform Packaging}
+\label{chap:cross_platform_packaging}
+
+\section{Introduction}
+Packaging engines for multiple platforms requires careful asset bundling, installer creation, and runtime configuration.
+
+\section{Learning Objectives}
+\begin{itemize}
+	\item Create platform-specific installers and bundles.
+	\item Manage versioning and update channels.
+\end{itemize}
+
+\section{Prerequisites}
+Knowledge of target OS packaging systems and cross-compilation.
+
+\section{Core Concepts (TikZ)}
+\begin{center}
+\begin{tikzpicture}[node distance=1cm,auto]
+	\node[draw,rounded corners] (build) {Build Artifacts};
+	\node[draw,rounded corners,right=of build] (bundle) {Platform Bundles};
+	\draw[->] (build) -- (bundle);
+\end{tikzpicture}
+\end{center}
+
+\section{Detailed Explanation \& Real-World Code Example}
+Discussion of packaging workflows and sample scripts for creating installers.
+
+\section{Code Walkthrough}
+Explain platform-specific signing, installer formats, and post-install scripts.
+
+\section{Common Mistakes / Anti-Patterns}
+\begin{itemize}
+	\item Hard-coding paths and assuming uniform filesystem layouts.
+\end{itemize}
+
+\section{Performance / Security Considerations}
+Handle code signing and secure update channels.
+
+\section{Testing Strategy}
+Automated install/uninstall tests on target platforms.
+
+\section{Summary}
+Packaging is an engineering task requiring automation and QA across platforms.
+
+\section{Exercises}
+\begin{enumerate}
+	\item Create an installer for a sample engine build on Linux.
+\end{enumerate}
+
+\section{Mini-Project}
+Automate cross-platform package builds and test runs using CI.
+
+\section{In-Depth Internals}
+Discuss platform-specific installer internals and sandboxing.
+
+\section{Extended Example \& Test}
+Provide CI configurations and test logs for verification.
+

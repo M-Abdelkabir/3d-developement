@@ -1,0 +1,62 @@
+
+% Chapter 64: Material Systems Architecture
+
+\chapter{Material Systems Architecture}
+\label{chap:material_systems}
+
+\section{Introduction}
+This chapter presents architectures for material systems that support artist workflows and runtime performance.
+
+\section{Learning Objectives}
+\begin{itemize}
+	\item Design a shading/material system supporting layered materials and overrides.
+	\item Integrate authoring and runtime evaluation.
+\end{itemize}
+
+\section{Prerequisites}
+Understanding of PBR and shader programming.
+
+\section{Core Concepts (TikZ)}
+\begin{center}
+\begin{tikzpicture}[node distance=1cm,auto]
+	\node[draw,rounded corners] (author) {Artist Authoring};
+	\node[draw,rounded corners,right=of author] (graph) {Material Graph};
+	\node[draw,rounded corners,right=of graph] (runtime) {Runtime Eval};
+	\draw[->] (author) -- (graph) -- (runtime);
+\end{tikzpicture}
+\end{center}
+
+\section{Detailed Explanation \& Real-World Code Example}
+Discuss material graphs, serialization, and runtime evaluation strategies.
+
+\section{Code Walkthrough}
+Show a minimal graph evaluation loop and caching strategies.
+
+\section{Common Mistakes / Anti-Patterns}
+\begin{itemize}
+	\item Re-evaluating the full graph every frame instead of caching.
+\end{itemize}
+
+\section{Performance / Security Considerations}
+Memory layout for parameter blocks and avoiding redundant texture fetches.
+
+\section{Testing Strategy}
+Visual tests and parameterized test cases for deterministic results.
+
+\section{Summary}
+Material systems bridge artist workflows and runtime efficiency.
+
+\section{Exercises}
+\begin{enumerate}
+	\item Implement a basic material graph with operator nodes.
+\end{enumerate}
+
+\section{Mini-Project}
+Create an authoring tool that exports material graphs and a runtime evaluator.
+
+\section{In-Depth Internals}
+Discuss expression compilation, JITing shader snippets, and parameter packing.
+
+\section{Extended Example \& Test}
+Provide example graphs and a test harness validating outputs across inputs.
+

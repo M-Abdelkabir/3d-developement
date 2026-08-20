@@ -1,0 +1,53 @@
+% Chapter 35: Multi-threaded Task Scheduler
+
+\chapter{Multi-threaded Task Scheduler}
+\label{chap:multithreaded_task_scheduler}
+
+\section{Introduction}
+
+Modern CPUs feature 8 to 64 physical cores. A game engine that executes sequentially on a single main thread leaves over 90\% of the hardware's computing potential completely idle. 
+
+Instead of manually creating long-lived OS threads (\texttt{std::thread}) for individual subsystems (which causes thread contention and context-switching overhead), modern engines utilize a **Lock-Free Work-Stealing Task Scheduler**.
+
+\section{Learning Objectives}
+
+By completing this chapter, you will be able to:
+\begin{itemize}
+    \item Understand the Work-Stealing job system pattern (Chase-Lev Deque).
+    \item Avoid lock contention using C++11/17 \texttt{std::atomic} and memory ordering flags.
+    \item Parallelize game loops, physics steps, and asset loading across worker threads.
+\end{itemize}
+
+\section{Code Implementation}
+
+\begin{lstlisting}[language=C++, caption={Lock-Free Task Counter Barrier in C++17}, label={lst:cpp_task_scheduler}]
+#include <atomic>
+#include <functional>
+#include <vector>
+
+class TaskSystem {
+private:
+    std::atomic<uint32_t> unfinishedTasks{0};
+
+public:
+    void SubmitTask(const std::function<void()>& work) {
+        unfinishedTasks.fetch_add(1, std::memory_order_relaxed);
+        // Push task to thread worker queue...
+    }
+
+    void Wait() {
+        while (unfinishedTasks.load(std::memory_order_acquire) > 0) {
+            // Help execute pending tasks on caller thread (Work Stealing)
+        }
+    }
+};
+\end{lstlisting}
+
+\section{Summary \& Takeaways}
+
+\begin{summary}[Chapter Key Takeaways]
+\begin{itemize}
+    \item Work-Stealing Task Systems divide engine workloads into tiny atomic jobs distributed across N worker threads.
+    \item Lock-free atomic counters eliminate mutex locking stalls during frame synchronization.
+\end{itemize}
+\end{summary}

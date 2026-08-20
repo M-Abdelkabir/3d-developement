@@ -1,0 +1,51 @@
+% Chapter 41: WebGPU Architecture and WGSL
+
+\chapter{WebGPU Architecture and WGSL}
+\label{chap:webgpu_architecture}
+
+\section{Introduction}
+
+WebGL was based on OpenGL ES 2.0/3.0—a design from 2007. It carries high CPU driver overhead and lacks access to modern GPU features like Compute Shaders and GPU-Driven rendering.
+
+**WebGPU** is the modern W3C standard web graphics API. It provides a direct, low-overhead abstraction matching modern native APIs (Vulkan, Metal, DirectX 12). Shaders in WebGPU are written in **WGSL (WebGPU Shading Language)**.
+
+\section{Learning Objectives}
+
+By completing this chapter, you will be able to:
+\begin{itemize}
+    \item Understand WebGPU core primitives: \texttt{GPUAdapter}, \texttt{GPUDevice}, \texttt{GPUBuffer}, and \texttt{GPURenderPipeline}.
+    \item Write vertex and fragment shaders in WGSL.
+    \item Dispatch GPGPU compute passes directly in the browser.
+\end{itemize}
+
+\section{Code Implementation}
+
+\begin{lstlisting}[language=C++, caption={WGSL Vertex and Fragment Shader}, label={lst:wgsl_shader}]
+// WGSL Shader Code
+struct VertexOutput {
+    @builtin(position) position : vec4<f32>,
+    @location(0) color : vec4<f32>,
+};
+
+@vertex
+fn vs_main(@location(0) inPos : vec3<f32>) -> VertexOutput {
+    var output : VertexOutput;
+    output.position = vec4<f32>(inPos, 1.0);
+    output.color = vec4<f32>(inPos * 0.5 + 0.5, 1.0);
+    return output;
+}
+
+@fragment
+fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
+    return in.color;
+}
+\end{lstlisting}
+
+\section{Summary \& Takeaways}
+
+\begin{summary}[Chapter Key Takeaways]
+\begin{itemize}
+    \item WebGPU brings modern low-overhead GPU pipeline abstractions to the web browser.
+    \item WGSL is a strongly-typed shading language designed for security, portability, and performance across Vulkan, Metal, and DirectX 12 backends.
+\end{itemize}
+\end{summary}

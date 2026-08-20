@@ -1,0 +1,28 @@
+% Chapter 44: Behavior Trees & State Machines
+
+\chapter{Behavior Trees \& State Machines}
+\label{chap:behavior_trees}
+
+\section{Introduction}
+
+Pathfinding gets an AI agent to a destination, but **Behavior Trees (BT)** and **Finite State Machines (FSM)** decide *what* the agent should do when it gets there—Patrol, Attack, Take Cover, or Flee.
+
+This chapter covers building hierarchical Behavior Trees with Control Nodes (Selectors, Sequences, Parallel) and Leaf Nodes (Actions, Conditions).
+
+\section{Learning Objectives}
+
+By completing this chapter, you will be able to:
+\begin{itemize}
+    \item Understand the execution tick paradigm: \texttt{SUCCESS}, \texttt{FAILURE}, \texttt{RUNNING}.
+    \item Implement Sequence nodes (AND logic) and Selector nodes (OR logic).
+    \item Build modular, reactive AI behaviors in C++17.
+\end{itemize}
+
+\section{Summary \& Takeaways}
+
+\begin{summary}[Chapter Key Takeaways]
+\begin{itemize}
+    \item Behavior Trees offer modular, reusable, hierarchical AI logic superior to monolithic Finite State Machines.
+    \item Ticking nodes return status codes (\texttt{SUCCESS}, \texttt{FAILURE}, \texttt{RUNNING}) enabling multi-frame asynchronous actions.
+\end{itemize}
+\end{summary}

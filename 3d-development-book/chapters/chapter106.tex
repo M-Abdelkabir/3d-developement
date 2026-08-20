@@ -1,0 +1,60 @@
+% Chapter 106: Capstone Project: Engine Prototype
+
+\chapter{Capstone Project: Engine Prototype}
+\label{chap:capstone_engine}
+
+\section{Introduction}
+The capstone engine project consolidates learned techniques into a minimal playable engine prototype.
+
+\section{Learning Objectives}
+\begin{itemize}
+	\item Build and iterate a minimal engine prototype covering rendering, input, and asset loading.
+\end{itemize}
+
+\section{Prerequisites}
+Familiarity with core engine subsystems: rendering, input, asset management, and basic physics.
+
+\section{Core Concepts (TikZ)}
+\begin{center}
+\begin{tikzpicture}[node distance=1cm,auto]
+	\node[draw,rounded corners] (input) {Input};
+	\node[draw,rounded corners,right=of input] (render) {Renderer};
+	\node[draw,rounded corners,right=of render] (assets) {Assets};
+	\draw[->] (input) -- (render) -- (assets);
+\end{tikzpicture}
+\end{center}
+
+\section{Detailed Explanation \& Real-World Code Example}
+Discuss scaffolding a small engine: main loop, subsystem initialization, and teardown.
+
+\section{Code Walkthrough}
+Provide project skeleton and example integration of renderer and asset loader.
+
+\section{Common Mistakes / Anti-Patterns}
+\begin{itemize}
+	\item Growing the prototype into a full engine mid-capstone; keep scope focused.
+\end{itemize}
+
+\section{Performance / Security Considerations}
+Keep build targets and third-party dependencies minimal to simplify testing and distribution.
+
+\section{Testing Strategy}
+Automated smoke tests and frame-rate baselines for the prototype.
+
+\section{Summary}
+The capstone fuses theory into a practical, testable engine prototype within constrained scope.
+
+\section{Exercises}
+\begin{enumerate}
+	\item Scaffold the project and implement a basic render loop, input handling, and simple scene.
+\end{enumerate}
+
+\section{Mini-Project}
+Deliver a small playable prototype with README and run instructions.
+
+\section{In-Depth Internals}
+Discuss build scripts, dependency pinning, and reproducible runs for the prototype.
+
+\section{Extended Example \& Test}
+Provide a runnable example project and tests verifying core functionality.
+

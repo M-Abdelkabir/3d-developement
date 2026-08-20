@@ -1,0 +1,67 @@
+
+% Chapter 52: Blender Asset Pipelines
+
+\chapter{Blender Asset Pipelines}
+\label{chap:asset_pipelines}
+
+\section{Introduction}
+This chapter covers practical Blender asset pipelines from modeled scene data to engine-ready runtime formats, focusing on mesh preparation, UV requirements, glTF export, automation, and validation.
+
+\section{Learning Objectives}
+\begin{itemize}
+	\item Describe end-to-end modeling, UV preparation, export, validation, and ingestion workflows.
+	\item Automate Blender batch exports and LOD generation.
+\end{itemize}
+
+\section{Prerequisites}
+Familiarity with Blender or equivalent DCC tools and basic file formats (glTF, FBX).
+
+\section{Core Concepts (TikZ)}
+\begin{center}
+\begin{tikzpicture}[node distance=1cm,auto]
+	\node[draw,rounded corners] (dcc) {DCC Tool (Blender)};
+	\node[draw,rounded corners,right=of dcc] (export) {Export (glTF/FBX)};
+	\node[draw,rounded corners,right=of export] (ingest) {Engine Importer};
+	\draw[->] (dcc) -- (export) -- (ingest);
+\end{tikzpicture}
+\end{center}
+
+\section{Detailed Explanation \& Real-World Code Example (Python)}
+\begin{lstlisting}[language=Python,caption={Blender batch export pseudo-script}]
+import bpy
+for obj in bpy.data.objects:
+		# setup export options
+		bpy.ops.export_scene.gltf(filepath=f"{obj.name}.gltf")
+\end{lstlisting}
+
+\section{Code Walkthrough}
+Explain export options, material baking, and LOD generation steps.
+
+\section{Common Mistakes / Anti-Patterns}
+\begin{itemize}
+	\item Missing unit scale mismatches between DCC and engine.
+	\item Unvalidated animations leading to runtime errors.
+\end{itemize}
+
+\section{Performance / Security Considerations}
+Validate asset sizes, texture resolutions, and ensure no embedded sensitive metadata is exported.
+
+\section{Testing Strategy}
+Build automated validators to check meshes, normals, UVs, and animation ranges.
+
+\section{Summary}
+Asset pipelines must be automated and validated to ensure scalable production workflows.
+
+\section{Exercises}
+\begin{enumerate}
+	\item Write a Blender script that exports selected objects to glTF with baked textures.
+\end{enumerate}
+
+\section{Mini-Project}
+Create a pipeline that ingests artist-submitted assets and outputs engine-ready bundles with LODs.
+
+\section{In-Depth Internals}
+Discuss glTF structure, embedded buffers, and binary vs JSON representations.
+
+\section{Extended Example \& Test}
+Provide a sample repository with exporter scripts and unit tests validating exported artifacts.

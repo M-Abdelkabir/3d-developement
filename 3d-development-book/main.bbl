@@ -1,0 +1,32 @@
+\begin{thebibliography}{1}
+
+\bibitem{akeley2018real}
+Tomas Akenine-M{\"o}ller, Eric Haines, and Naty Hoffman.
+\newblock {\em Real-Time Rendering}.
+\newblock CRC Press, 4th edition, 2018.
+
+\bibitem{learnopengl}
+Joey de~Vries.
+\newblock Learnopengl: Comprehensive guide to opengl, 2020.
+
+\bibitem{gregory2018game}
+Jason Gregory.
+\newblock {\em Game Engine Architecture}.
+\newblock CRC Press, 3rd edition, 2018.
+
+\bibitem{lengyel2012mathematics}
+Eric Lengyel.
+\newblock {\em Mathematics for 3D Game Programming and Computer Graphics}.
+\newblock Cengage Learning, 3rd edition, 2012.
+
+\bibitem{pharr2016physically}
+Matt Pharr, Wenzel Jakob, and Greg Humphreys.
+\newblock {\em Physically Based Rendering: From Theory to Implementation}.
+\newblock Morgan Kaufmann, 3rd edition, 2016.
+
+\bibitem{shirley2009fundamentals}
+Peter Shirley and Steve Marschner.
+\newblock {\em Fundamentals of Computer Graphics}.
+\newblock A K Peters/CRC Press, 2009.
+
+\end{thebibliography}

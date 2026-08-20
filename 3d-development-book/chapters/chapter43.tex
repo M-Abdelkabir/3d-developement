@@ -1,0 +1,28 @@
+% Chapter 43: Spatial Perception & Pathfinding (NavMesh & A*)
+
+\chapter{Spatial Perception \& Pathfinding (NavMesh \& A*)}
+\label{chap:pathfinding_navmesh}
+
+\section{Introduction}
+
+For an autonomous NPC (Non-Player Character) or robot to move intelligently through a 3D environment, it must understand spatial connectivity. Traversing a 3D level using raw triangle geometry is far too slow; instead, we build a **Navigation Mesh (NavMesh)**.
+
+This chapter covers generating NavMeshes, pathfinding across convex polygons using the **A* Algorithm**, and smoothing paths using the **Funnel Algorithm**.
+
+\section{Learning Objectives}
+
+By completing this chapter, you will be able to:
+\begin{itemize}
+    \item Convert 3D world geometry into a simplified 2D/3D Navigation Mesh.
+    \item Implement the A* graph search algorithm in C++17.
+    \item Apply the String Pulling (Funnel) Algorithm to smooth jagged waypoint paths.
+\end{itemize}
+
+\section{Summary \& Takeaways}
+
+\begin{summary}[Chapter Key Takeaways]
+\begin{itemize}
+    \item Navigation Meshes represent walkable 3D surfaces as connected convex polygons.
+    \item A* search finds the mathematically optimal path across polygon nodes; Funnel algorithms convert node paths into natural straight-line character movement.
+\end{itemize}
+\end{summary}

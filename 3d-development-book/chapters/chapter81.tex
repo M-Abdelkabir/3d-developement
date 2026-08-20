@@ -1,0 +1,61 @@
+% Chapter 81: Parallel Rendering Passes
+
+\chapter{Parallel Rendering Passes}
+\label{chap:parallel_passes}
+
+\section{Introduction}
+Organizing rendering into parallel passes increases CPU/GPU utilization and reduces frame time when designed carefully.
+
+\section{Learning Objectives}
+\begin{itemize}
+	\item Schedule render passes for multi-threaded recording and submission.
+	\item Balance workload between CPU and GPU to avoid stalls.
+\end{itemize}
+
+\section{Prerequisites}
+Understanding of command buffers, threading, and GPU submission models.
+
+\section{Core Concepts (TikZ)}
+\begin{center}
+\begin{tikzpicture}[node distance=1cm,auto]
+	\node[draw,rounded corners] (prep) {Render Prep Threads};
+	\node[draw,rounded corners,right=of prep] (record) {Command Recording};
+	\node[draw,rounded corners,right=of record] (submit) {Submission Thread};
+	\draw[->] (prep) -- (record) -- (submit);
+\end{tikzpicture}
+\end{center}
+
+\section{Detailed Explanation \& Real-World Code Example}
+Discuss task graphs, per-frame allocators, and thread-safe resource access.
+
+\section{Code Walkthrough}
+Show examples of recording command buffers in parallel and synchronizing uploads.
+
+\section{Common Mistakes / Anti-Patterns}
+\begin{itemize}
+	\item Over-synchronizing between threads, serializing work unintentionally.
+\end{itemize}
+
+\section{Performance / Security Considerations}
+Minimize locking, use lock-free queues for jobs, and validate thread-safety of resources.
+
+\section{Testing Strategy}
+Use stress tests with many draw calls and measure CPU/GPU timelines to identify bottlenecks.
+
+\section{Summary}
+Parallel pass architectures increase throughput when synchronized and designed to minimize contention.
+
+\section{Exercises}
+\begin{enumerate}
+	\item Implement a simple multi-threaded command recording system and measure frame CPU time.
+\end{enumerate}
+
+\section{Mini-Project}
+Build a small renderer that records command lists on worker threads and submits them efficiently.
+
+\section{In-Depth Internals}
+Discuss allocator lifetime, transient resource handling, and pipeline state sorting.
+
+\section{Extended Example \& Test}
+Provide a benchmark scene and timeline visualizer to verify parallel recording benefits.
+

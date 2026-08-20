@@ -1,0 +1,61 @@
+
+% Chapter 59: GPU Profiling & Optimization
+
+\chapter{GPU Profiling \& Optimization}
+\label{chap:gpu_profiling}
+
+\section{Introduction}
+GPU profiling techniques reveal bottlenecks in shaders, memory bandwidth, and draw-call submission.
+
+\section{Learning Objectives}
+\begin{itemize}
+	\item Use GPU trace tools to find bottlenecks.
+	\item Optimize shader resource accesses and reduce bandwidth.
+\end{itemize}
+
+\section{Prerequisites}
+Familiarity with GPU concepts and shader programming.
+
+\section{Core Concepts (TikZ)}
+\begin{center}
+\begin{tikzpicture}[node distance=1cm,auto]
+	\node[draw,rounded corners] (gpu) {GPU};
+	\node[draw,rounded corners,right=of gpu] (trace) {Trace Analyzer};
+	\draw[->] (gpu) -- (trace);
+\end{tikzpicture}
+\end{center}
+
+\section{Detailed Explanation \& Real-World Code Example}
+Discuss common shaders hotspots and memory-bound patterns.
+
+\section{Code Walkthrough}
+Walkthrough optimization of a simple fragment shader to reduce texture lookups.
+
+\section{Common Mistakes / Anti-Patterns}
+\begin{itemize}
+	\item Excessive dependent texture reads in tight loops.
+\end{itemize}
+
+\section{Performance / Security Considerations}
+Consider divergent branches and dynamic loops in shaders.
+
+\section{Testing Strategy}
+Use trace-based regression tests and synthetic microbenchmarks.
+
+\section{Summary}
+GPU optimization often focuses on reducing memory bandwidth and divergent execution.
+
+\section{Exercises}
+\begin{enumerate}
+	\item Profile a shader and identify the dominant cost (ALU vs Texture). 
+\end{enumerate}
+
+\section{Mini-Project}
+Optimize a fragment-heavy scene and report frame-time improvements.
+
+\section{In-Depth Internals}
+Explain cache behavior and texture unit characteristics.
+
+\section{Extended Example \& Test}
+Provide sample trace captures and a test harness to validate improvements.
+

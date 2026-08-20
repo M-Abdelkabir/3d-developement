@@ -1,0 +1,283 @@
+% Chapter 6: Classes and Object-Oriented Programming
+
+\chapter{Classes and Object-Oriented Programming}
+\label{chap:classes_and_oop}
+
+\section{Introduction}
+
+Object-Oriented Programming (OOP) has served as a foundational structural paradigm for software engineering since the creation of modern C++. In 3D graphics engines, OOP concepts—such as encapsulation, abstraction, inheritance, and runtime polymorphism—provide clean interfaces to decouple complex graphics subsystems. For instance, high-level scene management code can interact with a unified \texttt{IRenderer} interface without needing to know whether the underlying backend is WebGPU, Vulkan, OpenGL, or a software rasterizer.
+
+However, graphics programming requires applying OOP with careful architectural discipline. Indiscriminate use of deep inheritance trees and runtime virtual function calls can introduce severe cache misses, vtable dereferencing overhead, and code bloat. This chapter explores how to design clean C++ class abstractions while understanding the underlying hardware mechanics of Virtual Method Tables (Vtables) and virtual dispatch costs.
+
+\section{Learning Objectives}
+
+By completing this chapter, you will be able to:
+\begin{itemize}
+    \item Design modular graphics abstractions using C++ abstract interfaces and pure virtual functions.
+    \item Analyze the internal memory layout of object instances containing Virtual Table Pointers (\texttt{vptr}).
+    \item Enforce object safety by declaring virtual destructors in base interfaces.
+    \item Evaluate the performance trade-offs of runtime polymorphism versus compile-time static polymorphism (CRTP).
+    \item Apply the `final` keyword to enable compiler devirtualization optimizations.
+\end{itemize}
+
+\section{Prerequisites}
+
+You should understand C++ fundamentals, struct alignments, and pointer mechanics from Chapters \ref{chap:cpp_fundamentals_for_graphics} and \ref{chap:memory_and_pointers}.
+
+\section{Why This Topic Matters}
+
+Graphics engines must support multiple rendering backends, material types, and scene entity behaviors. Using abstract class interfaces creates clean boundaries between engine layers while maintaining clear code separation.
+
+\section{Visual Intuition}
+
+When a class declares a \texttt{virtual} function, the C++ compiler injects a hidden pointer (\texttt{vptr}) into every object instance. This pointer references a global read-only lookup table called the **Virtual Method Table (Vtable)**:
+
+\begin{center}
+\begin{tikzpicture}[scale=0.85]
+
+% Object Instance in Stack/Heap
+\draw[thick, primaryblue, fill=codebg] (0,0) rectangle (4,3.5);
+\node[above, primaryblue, font=\bfseries] at (2,3.5) {Object Instance (\texttt{VulkanRenderer})};
+
+\draw[thick, fill=accentorange!30] (0.3, 2.3) rectangle (3.7, 3.1) node[pos=0.5, font=\small\bfseries]{\texttt{vptr} (8 Bytes)};
+\draw[thick, fill=secondaryteal!20] (0.3, 1.3) rectangle (3.7, 2.1) node[pos=0.5, font=\small\bfseries]{m\_DeviceHandle};
+\draw[thick, fill=secondaryteal!20] (0.3, 0.3) rectangle (3.7, 1.1) node[pos=0.5, font=\small\bfseries]{m\_Width, m\_Height};
+
+% Vtable Memory Block
+\draw[thick, primaryblue, fill=codebg] (6,0.5) rectangle (11.5,3.5);
+\node[above, primaryblue, font=\bfseries] at (8.75,3.5) {Vtable (Read-Only Memory)};
+
+\draw[thick, fill=boxpurple!30] (6.3, 2.3) rectangle (11.2, 3.0) node[pos=0.5, font=\tiny\bfseries]{[0] \&VulkanRenderer::Initialize()};
+\draw[thick, fill=boxpurple!30] (6.3, 1.4) rectangle (11.2, 2.1) node[pos=0.5, font=\tiny\bfseries]{[1] \&VulkanRenderer::DrawFrame()};
+\draw[thick, fill=boxpurple!30] (6.3, 0.5) rectangle (11.2, 1.2) node[pos=0.5, font=\tiny\bfseries]{[2] \&VulkanRenderer::\textasciitilde VulkanRenderer()};
+
+% Vptr Pointer Arrow
+\draw[-Stealth, ultra thick, color=accentorange] (3.7, 2.7) -- (6.3, 2.7) node[midway, above, font=\tiny\bfseries]{Indirect Lookup};
+
+\end{tikzpicture}
+\end{center}
+
+\section{Core Concepts}
+
+\begin{definition}[Virtual Function \& Vtable]
+A function declared with the \texttt{virtual} keyword whose execution target is resolved dynamically at runtime. The compiler creates a Vtable for the class containing function pointers to the overridden implementation.
+\end{definition}
+
+\begin{definition}[Abstract Base Class (ABC)]
+A C++ class containing at least one pure virtual function (\texttt{virtual void Draw() = 0;}). ABCs cannot be instantiated directly; they serve as strict behavioral contracts for derived classes.
+\end{definition}
+
+\begin{keyidea}[Virtual Destructor Requirement]
+Any base class featuring virtual functions **must** declare a \texttt{virtual} destructor (\texttt{virtual \text{v}destructor() = default;}). Deleting a derived object through a base interface pointer without a virtual destructor causes undefined behavior and leaks derived memory.
+\end{keyidea}
+
+\section{Mathematical Foundations \& Object Layout}
+
+On a 64-bit platform, an object instance of a class with virtual functions incurs a memory footprint overhead $S_{\text{object}}$ given by:
+
+\begin{equation}
+S_{\text{object}} = \text{sizeof}(\text{vptr}) + \sum_{i} \text{sizeof}(\text{member}_i) + \text{Padding}
+\label{eq:object_size}
+\end{equation}
+
+Where $\text{sizeof}(\text{vptr}) = 8$ bytes. Calling a virtual method requires two pointer dereferences instead of a single direct function call:
+
+\begin{equation}
+\text{Instruction: } \text{Call } \big[ \text{deref}(\text{object\_ptr} \to \text{vptr}) + \text{index} \cdot 8 \big]
+\end{equation}
+
+\section{Detailed Technical Explanation}
+
+\subsection{Virtual Dispatch Cost vs. Static Devirtualization}
+
+While virtual functions provide architectural flexibility, calling a virtual function inside an inner loop over $500,000$ particles destroys CPU cache throughput. The CPU branch predictor cannot easily speculate on dynamic function addresses.
+
+By marking a derived class or function as \texttt{final}, the compiler can prove that no further overrides exist and perform **Devirtualization**, converting the indirect call into a direct function call that can be inlined:
+
+\begin{lstlisting}[language=C++]
+class WebGPURenderer final : public IRenderer {
+public:
+    void RenderFrame() override final { ... } // Compiler converts to direct call!
+};
+\end{lstlisting}
+
+\section{Complete Code Implementation}
+
+The following complete C++17 application demonstrates an abstract graphics backend interface (\texttt{IRenderer}) with concrete software and modern API rendering implementations.
+
+\begin{lstlisting}[language=C++, caption={Complete C++17 Modular Graphics Backend Interface}, label={lst:cpp_abstract_renderer}]
+#include <iostream>
+#include <vector>
+#include <memory>
+#include <string>
+
+// Abstract Base Class (Interface Contract)
+class IRenderer {
+public:
+    virtual ~IRenderer() = default; // Essential Virtual Destructor
+
+    // Pure Virtual Interface Methods
+    virtual bool Initialize(int width, int height) = 0;
+    virtual void BeginFrame() = 0;
+    virtual void DrawIndexed(uint32_t indexCount) = 0;
+    virtual void EndFrame() = 0;
+    virtual void Shutdown() = 0;
+
+    [[nodiscard]] virtual std::string GetAPIName() const = 0;
+};
+
+// Concrete OpenGL Renderer Implementation
+class OpenGLRenderer final : public IRenderer {
+private:
+    int m_Width = 0;
+    int m_Height = 0;
+    bool m_IsInitialized = false;
+
+public:
+    bool Initialize(int width, int height) override {
+        m_Width = width;
+        m_Height = height;
+        m_IsInitialized = true;
+        std::cout << "[OpenGL] Context initialized at " << m_Width << "x" << m_Height << "\n";
+        return true;
+    }
+
+    void BeginFrame() override {
+        std::cout << "[OpenGL] glClearColor(0.1, 0.1, 0.1, 1.0) & glClear()\n";
+    }
+
+    void DrawIndexed(uint32_t indexCount) override {
+        std::cout << "[OpenGL] glDrawElements(GL_TRIANGLES, " << indexCount << ", GL_UNSIGNED_INT, 0)\n";
+    }
+
+    void EndFrame() override {
+        std::cout << "[OpenGL] SwapBuffers()\n";
+    }
+
+    void Shutdown() override {
+        std::cout << "[OpenGL] Context destroyed.\n";
+        m_IsInitialized = false;
+    }
+
+    [[nodiscard]] std::string GetAPIName() const override { return "OpenGL 4.6 Core"; }
+};
+
+// Concrete WebGPU Renderer Implementation
+class WebGPURenderer final : public IRenderer {
+private:
+    int m_Width = 0;
+    int m_Height = 0;
+
+public:
+    bool Initialize(int width, int height) override {
+        m_Width = width;
+        m_Height = height;
+        std::cout << "[WebGPU] wgpuInstanceCreateAdapter & wgpuAdapterRequestDevice\n";
+        return true;
+    }
+
+    void BeginFrame() override {
+        std::cout << "[WebGPU] wgpuCommandEncoderBeginRenderPass\n";
+    }
+
+    void DrawIndexed(uint32_t indexCount) override {
+        std::cout << "[WebGPU] wgpuRenderPassEncoderDrawIndexed(" << indexCount << ")\n";
+    }
+
+    void EndFrame() override {
+        std::cout << "[WebGPU] wgpuQueueSubmit & wgpuSurfacePresent\n";
+    }
+
+    void Shutdown() override {
+        std::cout << "[WebGPU] Device released.\n";
+    }
+
+    [[nodiscard]] std::string GetAPIName() const override { return "WebGPU / WGSL Native"; }
+};
+
+// High-level Engine Subsystem using Interface Polymorphism
+class EngineGraphicsSystem {
+private:
+    std::unique_ptr<IRenderer> m_Renderer;
+
+public:
+    explicit EngineGraphicsSystem(std::unique_ptr<IRenderer> renderer)
+        : m_Renderer(std::move(renderer)) {}
+
+    void RunFrameLoop() {
+        std::cout << "--- Starting Frame Execution on " << m_Renderer->GetAPIName() << " ---\n";
+        m_Renderer->Initialize(1920, 1080);
+        m_Renderer->BeginFrame();
+        m_Renderer->DrawIndexed(36); // Draw a 3D Cube (36 indices)
+        m_Renderer->EndFrame();
+        m_Renderer->Shutdown();
+    }
+};
+
+int main() {
+    // Easily swap graphics backends at runtime using Polymorphism
+    std::cout << "Instantiating OpenGL Backend...\n";
+    EngineGraphicsSystem openglEngine(std::make_unique<OpenGLRenderer>());
+    openglEngine.RunFrameLoop();
+
+    std::cout << "\nInstantiating WebGPU Backend...\n";
+    EngineGraphicsSystem webgpuEngine(std::make_unique<WebGPURenderer>());
+    webgpuEngine.RunFrameLoop();
+
+    return 0;
+}
+\end{lstlisting}
+
+\section{Common Mistakes \& Pitfalls}
+
+\begin{commonmistake}[Object Slicing]
+Assigning a derived class instance to a base class variable by value (\texttt{Base b = Derived();}) strips away the derived attributes and vtable pointer, causing **Object Slicing**. Always handle polymorphic objects via pointers or references (\texttt{Base* b = \&derived;}).
+\end{commonmistake}
+
+\begin{warning}[Missing Virtual Destructor]
+Deleting a polymorphic object via a base interface pointer (\texttt{IRenderer* renderer = new OpenGLRenderer(); delete renderer;}) when \texttt{\text{v}IRenderer()} is not declared virtual fails to execute the derived constructor cleanup, causing resource leaks.
+\end{warning}
+
+\section{Performance Considerations}
+
+\begin{performance}[CRTP for Static Polymorphism]
+When runtime flexibility is unneeded, use the **Curiously Recurring Template Pattern (CRTP)** to achieve polymorphism at compile-time with zero vtable indirect call overhead:
+\begin{lstlisting}[language=C++]
+template <typename Derived>
+class GeometryMesh {
+public:
+    void Render() { static_cast<Derived*>(this)->RenderImpl(); }
+};
+\end{lstlisting}
+\end{performance}
+
+\section{Summary \& Visual Takeaway}
+
+\begin{summary}[Chapter Key Takeaways]
+\begin{itemize}
+    \item Virtual functions enable clean interface polymorphism via hidden Vtables and \texttt{vptr} pointers.
+    \item Always declare virtual destructors in base interface classes.
+    \item Use the \texttt{final} keyword to allow compilers to devirtualize indirect call overhead into direct, inlinable calls.
+\end{itemize}
+\end{summary}
+
+\section{Exercises \& Projects}
+
+\begin{exercise}[Vtable Memory Layout Overhead]
+Calculate the exact size in bytes of a 64-bit C++ class containing three \texttt{virtual} functions, a 32-bit integer, and a \texttt{float} variable.
+\end{exercise}
+
+\begin{project}[Polymorphic Shader System]
+Design an abstract \texttt{IShaderPass} base class with \texttt{Bind()}, \texttt{SetUniform()}, and \texttt{Unbind()} methods, and implement concrete \texttt{ShadowPass} and \texttt{PBRPass} classes.
+\end{project}
+
+\begin{challenge}[CRTP Benchmark]
+Benchmark a loop of 1,000,000 function calls comparing virtual function dispatch against a CRTP static template implementation.
+\end{challenge}
+
+\section{Further Reading}
+
+\begin{itemize}
+    \item Meyers, S. \textit{Effective C++: 55 Specific Ways to Improve Your Programs} (Item 7: Declare destructors virtual in polymorphic base classes).
+    \item Stroustrup, B. \textit{The C++ Programming Language, 4th Edition}.
+\end{itemize}

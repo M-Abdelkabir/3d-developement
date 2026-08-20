@@ -1,0 +1,60 @@
+% Chapter 87: Mesh Compression & Serialization
+
+\chapter{Mesh Compression \& Serialization}
+\label{chap:mesh_compression}
+
+\section{Introduction}
+Mesh compression and efficient serialization reduce bandwidth and storage for streaming and asset delivery.
+
+\section{Learning Objectives}
+\begin{itemize}
+	\item Choose and implement compression schemes suitable for real-time streaming.
+\end{itemize}
+
+\section{Prerequisites}
+Knowledge of binary serialization, quantization, and lossless vs lossy compression trade-offs.
+
+\section{Core Concepts (TikZ)}
+\begin{center}
+\begin{tikzpicture}[node distance=1cm,auto]
+	\node[draw,rounded corners] (mesh) {Mesh};
+	\node[draw,rounded corners,right=of mesh] (compress) {Compressor};
+	\node[draw,rounded corners,right=of compress] (stream) {Stream/Storage};
+	\draw[->] (mesh) -- (compress) -- (stream);
+\end{tikzpicture}
+\end{center}
+
+\section{Detailed Explanation \& Real-World Code Example}
+Discuss quantization, index buffer compression, and progressive meshes.
+
+\section{Code Walkthrough}
+Show simple quantization of vertex attributes and variable-rate index encoding.
+
+\section{Common Mistakes / Anti-Patterns}
+\begin{itemize}
+	\item Over-quantizing attributes causing visible popping or shading artifacts.
+\end{itemize}
+
+\section{Performance / Security Considerations}
+Balance CPU decode cost with bandwidth savings; validate incoming data when streaming.
+
+\section{Testing Strategy}
+Automated visual checks and bit-exact decode tests for serialization correctness.
+
+\section{Summary}
+Compression enables efficient distribution but requires careful tuning to preserve visual quality.
+
+\section{Exercises}
+\begin{enumerate}
+	\item Implement vertex attribute quantization and test visual impact.
+\end{enumerate}
+
+\section{Mini-Project}
+Create a progressive mesh streamer that decodes levels of detail on demand.
+
+\section{In-Depth Internals}
+Discuss entropy coding, delta encoding for attributes, and multi-threaded decoding pipelines.
+
+\section{Extended Example \& Test}
+Provide compressed assets and a test harness validating decode performance and visual fidelity.
+

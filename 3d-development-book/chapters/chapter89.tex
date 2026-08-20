@@ -1,0 +1,60 @@
+% Chapter 89: Navigation Meshes & Pathfinding
+
+\chapter{Navigation Meshes \& Pathfinding}
+\label{chap:navmesh_pathfinding}
+
+\section{Introduction}
+Navigation meshes and pathfinding algorithms enable efficient character navigation in complex environments.
+
+\section{Learning Objectives}
+\begin{itemize}
+	\item Generate NavMeshes, implement A*/theta* variants, and handle dynamic obstacles.
+\end{itemize}
+
+\section{Prerequisites}
+Familiarity with graph search algorithms and spatial partitioning.
+
+\section{Core Concepts (TikZ)}
+\begin{center}
+\begin{tikzpicture}[node distance=1cm,auto]
+	\node[draw,rounded corners] (geometry) {Environment Geometry};
+	\node[draw,rounded corners,right=of geometry] (nav) {NavMesh};
+	\node[draw,rounded corners,right=of nav] (path) {Pathfinding};
+	\draw[->] (geometry) -- (nav) -- (path);
+\end{tikzpicture}
+\end{center}
+
+\section{Detailed Explanation \& Real-World Code Example}
+Discuss polygon decomposition, walkable area extraction, and path smoothing.
+
+\section{Code Walkthrough}
+Show NavMesh generation steps and an A* implementation using triangle graph nodes.
+
+\section{Common Mistakes / Anti-Patterns}
+\begin{itemize}
+	\item Neglecting to handle dynamic obstacles or off-mesh connections.
+\end{itemize}
+
+\section{Performance / Security Considerations}
+Incremental updates and hierarchical pathfinding reduce runtime cost.
+
+\section{Testing Strategy}
+Unit-test path correctness, and run stress tests with many agents.
+
+\section{Summary}
+Robust navigation combines reliable NavMesh generation with efficient runtime updates.
+
+\section{Exercises}
+\begin{enumerate}
+	\item Build a simple NavMesh from a heightfield and implement A* pathfinding.
+\end{enumerate}
+
+\section{Mini-Project}
+Create a multi-agent navigation demo with dynamic obstacles and path re-planning.
+
+\section{In-Depth Internals}
+Discuss navmesh clustering, hierarchical graphs, and crowd simulation integration.
+
+\section{Extended Example \& Test}
+Provide datasets and tests to validate path quality and performance.
+

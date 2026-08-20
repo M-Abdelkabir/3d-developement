@@ -1,0 +1,157 @@
+This is BibTeX, Version 0.99d (TeX Live 2023/Debian)
+Capacity: max_strings=200000, hash_size=200000, hash_prime=170003
+The top-level auxiliary file: main.aux
+A level-1 auxiliary file: chapters/chapter1.aux
+A level-1 auxiliary file: chapters/chapter2.aux
+A level-1 auxiliary file: chapters/chapter3.aux
+A level-1 auxiliary file: chapters/chapter4.aux
+A level-1 auxiliary file: chapters/chapter5.aux
+A level-1 auxiliary file: chapters/chapter6.aux
+A level-1 auxiliary file: chapters/chapter7.aux
+A level-1 auxiliary file: chapters/chapter8.aux
+A level-1 auxiliary file: chapters/chapter9.aux
+A level-1 auxiliary file: chapters/chapter10.aux
+A level-1 auxiliary file: chapters/chapter11.aux
+A level-1 auxiliary file: chapters/chapter12.aux
+A level-1 auxiliary file: chapters/chapter13.aux
+A level-1 auxiliary file: chapters/chapter14.aux
+A level-1 auxiliary file: chapters/chapter15.aux
+A level-1 auxiliary file: chapters/chapter16.aux
+A level-1 auxiliary file: chapters/chapter17.aux
+A level-1 auxiliary file: chapters/chapter18.aux
+A level-1 auxiliary file: chapters/chapter19.aux
+A level-1 auxiliary file: chapters/chapter20.aux
+A level-1 auxiliary file: chapters/chapter52.aux
+A level-1 auxiliary file: chapters/chapter53.aux
+A level-1 auxiliary file: chapters/chapter54.aux
+A level-1 auxiliary file: chapters/chapter21.aux
+A level-1 auxiliary file: chapters/chapter22.aux
+A level-1 auxiliary file: chapters/chapter23.aux
+A level-1 auxiliary file: chapters/chapter24.aux
+A level-1 auxiliary file: chapters/chapter25.aux
+A level-1 auxiliary file: chapters/chapter26.aux
+A level-1 auxiliary file: chapters/chapter27.aux
+A level-1 auxiliary file: chapters/chapter28.aux
+A level-1 auxiliary file: chapters/chapter29.aux
+A level-1 auxiliary file: chapters/chapter30.aux
+A level-1 auxiliary file: chapters/chapter31.aux
+A level-1 auxiliary file: chapters/chapter32.aux
+A level-1 auxiliary file: chapters/chapter33.aux
+A level-1 auxiliary file: chapters/chapter34.aux
+A level-1 auxiliary file: chapters/chapter35.aux
+A level-1 auxiliary file: chapters/chapter36.aux
+A level-1 auxiliary file: chapters/chapter37.aux
+A level-1 auxiliary file: chapters/chapter38.aux
+A level-1 auxiliary file: chapters/chapter39.aux
+A level-1 auxiliary file: chapters/chapter40.aux
+A level-1 auxiliary file: chapters/chapter41.aux
+A level-1 auxiliary file: chapters/chapter42.aux
+A level-1 auxiliary file: chapters/chapter43.aux
+A level-1 auxiliary file: chapters/chapter44.aux
+A level-1 auxiliary file: chapters/chapter45.aux
+A level-1 auxiliary file: chapters/chapter46.aux
+A level-1 auxiliary file: chapters/chapter47.aux
+A level-1 auxiliary file: chapters/chapter48.aux
+A level-1 auxiliary file: chapters/chapter49.aux
+A level-1 auxiliary file: chapters/chapter50.aux
+A level-1 auxiliary file: chapters/chapter51.aux
+A level-1 auxiliary file: chapters/chapter55.aux
+A level-1 auxiliary file: chapters/chapter56.aux
+A level-1 auxiliary file: chapters/chapter57.aux
+A level-1 auxiliary file: chapters/chapter58.aux
+A level-1 auxiliary file: chapters/chapter59.aux
+A level-1 auxiliary file: chapters/chapter60.aux
+A level-1 auxiliary file: chapters/chapter61.aux
+A level-1 auxiliary file: chapters/chapter62.aux
+A level-1 auxiliary file: chapters/chapter63.aux
+A level-1 auxiliary file: chapters/chapter64.aux
+A level-1 auxiliary file: chapters/chapter65.aux
+A level-1 auxiliary file: chapters/chapter66.aux
+A level-1 auxiliary file: chapters/chapter67.aux
+A level-1 auxiliary file: chapters/chapter68.aux
+A level-1 auxiliary file: chapters/chapter69.aux
+A level-1 auxiliary file: chapters/chapter70.aux
+A level-1 auxiliary file: chapters/chapter71.aux
+A level-1 auxiliary file: chapters/chapter72.aux
+A level-1 auxiliary file: chapters/chapter73.aux
+A level-1 auxiliary file: chapters/chapter74.aux
+A level-1 auxiliary file: chapters/chapter75.aux
+A level-1 auxiliary file: chapters/chapter76.aux
+A level-1 auxiliary file: chapters/chapter77.aux
+A level-1 auxiliary file: chapters/chapter78.aux
+A level-1 auxiliary file: chapters/chapter79.aux
+A level-1 auxiliary file: chapters/chapter80.aux
+A level-1 auxiliary file: chapters/chapter81.aux
+A level-1 auxiliary file: chapters/chapter82.aux
+A level-1 auxiliary file: chapters/chapter83.aux
+A level-1 auxiliary file: chapters/chapter84.aux
+A level-1 auxiliary file: chapters/chapter85.aux
+A level-1 auxiliary file: chapters/chapter86.aux
+A level-1 auxiliary file: chapters/chapter87.aux
+A level-1 auxiliary file: chapters/chapter88.aux
+A level-1 auxiliary file: chapters/chapter89.aux
+A level-1 auxiliary file: chapters/chapter90.aux
+A level-1 auxiliary file: chapters/chapter91.aux
+A level-1 auxiliary file: chapters/chapter92.aux
+A level-1 auxiliary file: chapters/chapter93.aux
+A level-1 auxiliary file: chapters/chapter94.aux
+A level-1 auxiliary file: chapters/chapter95.aux
+A level-1 auxiliary file: chapters/chapter96.aux
+A level-1 auxiliary file: chapters/chapter97.aux
+A level-1 auxiliary file: chapters/chapter98.aux
+A level-1 auxiliary file: chapters/chapter99.aux
+A level-1 auxiliary file: chapters/chapter100.aux
+A level-1 auxiliary file: chapters/chapter101.aux
+A level-1 auxiliary file: chapters/chapter102.aux
+A level-1 auxiliary file: chapters/chapter103.aux
+A level-1 auxiliary file: chapters/chapter104.aux
+A level-1 auxiliary file: chapters/chapter105.aux
+A level-1 auxiliary file: chapters/chapter106.aux
+A level-1 auxiliary file: chapters/chapter107.aux
+A level-1 auxiliary file: chapters/chapter108.aux
+The style file: plain.bst
+Database file #1: bibliography.bib
+Warning--entry type for "learnopengl" isn't style-file defined
+--line 40 of file bibliography.bib
+You've used 6 entries,
+            2118 wiz_defined-function locations,
+            634 strings with 6976 characters,
+and the built_in function-call counts, 1494 in all, are:
+= -- 133
+> -- 70
+< -- 0
++ -- 28
+- -- 22
+* -- 78
+:= -- 265
+add.period$ -- 17
+call.type$ -- 6
+change.case$ -- 28
+chr.to.int$ -- 0
+cite$ -- 6
+duplicate$ -- 67
+empty$ -- 133
+format.name$ -- 22
+if$ -- 313
+int.to.chr$ -- 0
+int.to.str$ -- 6
+missing$ -- 10
+newline$ -- 32
+num.names$ -- 12
+pop$ -- 50
+preamble$ -- 1
+purify$ -- 23
+quote$ -- 0
+skip$ -- 39
+stack$ -- 0
+substring$ -- 30
+swap$ -- 6
+text.length$ -- 0
+text.prefix$ -- 0
+top$ -- 0
+type$ -- 14
+warning$ -- 0
+while$ -- 12
+width$ -- 7
+write$ -- 64
+(There was 1 warning)

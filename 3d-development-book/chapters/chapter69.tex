@@ -1,0 +1,60 @@
+% Chapter 69: Networked Physics & Determinism
+
+\chapter{Networked Physics \& Determinism}
+\label{chap:networked_physics}
+
+\section{Introduction}
+Networked physics introduces divergence risks; determinism and reconciliation are key for consistent multiplayer experiences.
+
+\section{Learning Objectives}
+\begin{itemize}
+	\item Explain deterministic simulation design and rollback reconciliation.
+	\item Implement divergence detection and correction strategies.
+\end{itemize}
+
+\section{Prerequisites}
+Understanding of numerical integration and fixed-timestep simulation loops.
+
+\section{Core Concepts (TikZ)}
+\begin{center}
+\begin{tikzpicture}[node distance=1cm,auto]
+	\node[draw,rounded corners] (simA) {Sim A};
+	\node[draw,rounded corners,right=of simA] (simB) {Sim B};
+	\draw[<->] (simA) -- (simB) node[midway,above] {Input Sync};
+\end{tikzpicture}
+\end{center}
+
+\section{Detailed Explanation \& Real-World Code Example}
+Discuss fixed timesteps, determinism sources, and deterministic RNGs.
+
+\section{Code Walkthrough}
+Show pseudocode for deterministic integration and rollback.
+
+\section{Common Mistakes / Anti-Patterns}
+\begin{itemize}
+	\item Using non-deterministic APIs inside the simulation loop.
+\end{itemize}
+
+\section{Performance / Security Considerations}
+Rollback can be CPU-heavy; bound rollback depth and compress state snapshots.
+
+\section{Testing Strategy}
+Run long-run determinism tests with varied seeds and inputs.
+
+\section{Summary}
+Determinism and efficient reconciliation enable consistent networked physics across clients.
+
+\section{Exercises}
+\begin{enumerate}
+	\item Implement a fixed-step integrator and deterministic RNG; verify reproducibility.
+\end{enumerate}
+
+\section{Mini-Project}
+Create a small deterministic physics sim with rollback and automated divergence tests.
+
+\section{In-Depth Internals}
+Discuss floating-point variance, serialization of compact state, and authoritative correction.
+
+\section{Extended Example \& Test}
+Provide a harness that reproduces divergence and demonstrates rollback correction.
+

@@ -1,0 +1,232 @@
+% Chapter 22: Introduction to OpenGL and Context Creation
+
+\chapter{Introduction to OpenGL and Context Creation}
+\label{chap:intro_to_opengl_and_context}
+
+\section{Introduction}
+
+OpenGL (Open Graphics Library) is the most widely supported, cross-platform graphics API in history. While modern Explicit APIs (Vulkan, DirectX 12, Metal) offer lower-level hardware control, they require thousands of lines of boilerplate just to draw a single triangle. OpenGL remains the undisputed industry standard for learning graphics programming, providing a perfect abstraction over the hardware pipeline discussed in Chapter \ref{chap:the_graphics_pipeline_and_rasterization}.
+
+However, OpenGL is simply an API specification—a PDF document describing how functions *should* behave. The actual implementation is written by GPU vendors (NVIDIA, AMD, Intel) inside their hardware drivers. This chapter covers how to bridge the gap between your C++ application, the Operating System window, and the GPU driver by creating an **OpenGL Context**.
+
+\section{Learning Objectives}
+
+By completing this chapter, you will be able to:
+\begin{itemize}
+    \item Understand the architectural relationship between the OS, the Window Manager, and the GPU Context.
+    \item Explain the necessity of third-party libraries: GLFW (Windowing) and GLAD (Function Loading).
+    \item Conceptualize OpenGL as a massive Global State Machine.
+    \item Implement a robust C++17 Application initialization sequence using GLFW.
+    \item Configure Double Buffering and Vertical Synchronization (V-Sync) to prevent screen tearing.
+\end{itemize}
+
+\section{Prerequisites}
+
+You should understand CMake linking and dependency management from Chapter \ref{chap:build_systems_and_cmake}.
+
+\section{Why This Topic Matters}
+
+If you cannot initialize a graphics context, you cannot write graphics code. Furthermore, misunderstanding the OpenGL State Machine is the number one cause of "black screen" bugs. If you bind the wrong texture to the global state and forget to unbind it, every subsequent rendering call will fail silently.
+
+\section{Visual Intuition}
+
+The relationship between your C++ Application and the GPU Driver is illustrated below:
+
+\begin{center}
+\begin{tikzpicture}[scale=1.1]
+
+% OS Level
+\draw[thick, primaryblue, fill=codebg] (-1, 0) rectangle (4, 5);
+\node[above, primaryblue, font=\bfseries] at (1.5, 5) {CPU Application (C++)};
+
+\draw[thick, accentorange, fill=accentorange!20] (0, 3.5) rectangle (3, 4.5);
+\node[font=\small\bfseries] at (1.5, 4.0) {GLFW (Windowing)};
+
+\draw[thick, secondaryteal, fill=secondaryteal!20] (0, 2.0) rectangle (3, 3.0);
+\node[font=\small\bfseries] at (1.5, 2.5) {GLAD (Function Ptrs)};
+
+\draw[thick, boxpurple, fill=boxpurple!20] (0, 0.5) rectangle (3, 1.5);
+\node[font=\small\bfseries] at (1.5, 1.0) {Application Logic};
+
+% GPU Level
+\draw[thick, primaryblue, fill=codebg] (7, 0) rectangle (12, 5);
+\node[above, primaryblue, font=\bfseries] at (9.5, 5) {Hardware (GPU)};
+
+\draw[thick, boxgreen, fill=boxgreen!20] (8, 2.5) rectangle (11, 4.5);
+\node[font=\small\bfseries, align=center] at (9.5, 3.5) {OpenGL Context\\(Global State Machine)};
+
+\draw[thick, red, fill=red!20] (8, 0.5) rectangle (11, 2.0);
+\node[font=\small\bfseries, align=center] at (9.5, 1.25) {GPU VRAM\\(Buffers \& Textures)};
+
+% Connections
+\draw[-Stealth, ultra thick, dashed] (3, 4.0) -- (8, 4.0) node[midway, above, font=\tiny\bfseries]{Creates Context};
+\draw[-Stealth, ultra thick] (3, 2.5) -- (8, 2.5) node[midway, above, font=\tiny\bfseries]{Loads Driver APIs};
+\draw[-Stealth, ultra thick] (3, 1.0) -- (8, 1.0) node[midway, above, font=\tiny\bfseries]{Uploads Data};
+
+\end{tikzpicture}
+\end{center}
+
+\section{Core Concepts}
+
+\begin{definition}[The OpenGL State Machine]
+OpenGL is not an Object-Oriented API. It is a giant C-style State Machine. You do not call \texttt{myTexture->Draw()}. Instead, you call global functions that mutate the current state: \texttt{glBindTexture(id)}, followed by \texttt{glDrawArrays()}. The GPU draws using whatever state happens to be globally active at that exact microsecond.
+\end{definition}
+
+\begin{definition}[GLFW]
+OpenGL has absolutely no idea how to create a window on Windows, macOS, or Linux. It only knows how to draw pixels. **GLFW** is an open-source C library that abstracts OS-level APIs (Win32, Cocoa, X11/Wayland) to create windows, capture keyboard/mouse input, and establish the OpenGL Context.
+\end{definition}
+
+\begin{definition}[GLAD (Extension Loader)]
+Because OpenGL functions are implemented directly inside the closed-source NVIDIA/AMD drivers installed on the user's machine, the memory addresses of functions like \texttt{glDrawArrays} are completely unknown at compile time. **GLAD** queries the GPU driver at runtime, finds the memory addresses of every OpenGL function, and maps them to C++ function pointers so you can actually call them.
+\end{definition}
+
+\section{Detailed Technical Explanation}
+
+\subsection{Double Buffering and Tearing}
+
+If a GPU draws pixels directly to the monitor's screen buffer while the monitor is in the middle of refreshing, the top half of the screen will show the previous frame, and the bottom half will show the new frame. This visual artifact is called **Screen Tearing**.
+
+To solve this, OpenGL applications use **Double Buffering**. The GPU draws into a hidden \textit{Back Buffer}. When the frame is finished, the application issues a \texttt{SwapBuffers()} command. The Back Buffer and the Front Buffer swap instantly, ensuring the monitor only ever displays completed frames. **V-Sync (Vertical Synchronization)** forces the \texttt{SwapBuffers} command to wait for the monitor's physical hardware refresh cycle (e.g., 60Hz or 144Hz).
+
+\section{Complete Code Implementation}
+
+\begin{lstlisting}[language=C++, caption={Complete C++17 GLFW and OpenGL 4.6 Initialization}, label={lst:cpp_glfw_init}]
+#include <glad/glad.h>
+#include <GLFW/glfw3.h>
+#include <iostream>
+
+// OS Window Resize Callback
+void FramebufferSizeCallback(GLFWwindow* window, int width, int height) {
+    // Tell OpenGL the size of the rendering window so it can map NDC (-1 to 1) correctly
+    glViewport(0, 0, width, height);
+}
+
+// OpenGL Debug Messaging Callback (Requires OpenGL 4.3+)
+void APIENTRY glDebugOutput(GLenum source, GLenum type, unsigned int id, GLenum severity, 
+                            GLsizei length, const char *message, const void *userParam) {
+    if(severity == GL_DEBUG_SEVERITY_HIGH) {
+        std::cerr << "[OpenGL ERROR]: " << message << std::endl;
+    }
+}
+
+int main() {
+    std::cout << "=== Starting 3D Engine ===\n";
+
+    // 1. Initialize GLFW OS abstractions
+    if (!glfwInit()) {
+        std::cerr << "Failed to initialize GLFW\n";
+        return -1;
+    }
+
+    // Request OpenGL 4.6 Core Profile (No legacy fixed-function features)
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 6);
+    glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+    glfwWindowHint(GLFW_OPENGL_DEBUG_CONTEXT, true); // Enable debugging
+
+    // 2. Create OS Window and OpenGL Context
+    GLFWwindow* window = glfwCreateWindow(1280, 720, "3D Engine Masterclass", nullptr, nullptr);
+    if (!window) {
+        std::cerr << "Failed to create GLFW window\n";
+        glfwTerminate();
+        return -1;
+    }
+
+    // Make this window's context the current global active context on this thread
+    glfwMakeContextCurrent(window);
+
+    // 3. Load OpenGL driver functions using GLAD
+    if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
+        std::cerr << "Failed to initialize GLAD\n";
+        return -1;
+    }
+
+    // 4. Configure OpenGL Global State
+    glEnable(GL_DEPTH_TEST); // Enable Z-Buffering
+    glfwSwapInterval(1);     // Enable V-Sync (1 frame delay)
+    glfwSetFramebufferSizeCallback(window, FramebufferSizeCallback);
+
+    // Configure Debug Output
+    int flags; glGetIntegerv(GL_CONTEXT_FLAGS, &flags);
+    if (flags & GL_CONTEXT_FLAG_DEBUG_BIT) {
+        glEnable(GL_DEBUG_OUTPUT);
+        glEnable(GL_DEBUG_OUTPUT_SYNCHRONOUS);
+        glDebugMessageCallback(glDebugOutput, nullptr);
+    }
+
+    // 5. Main Application Loop
+    while (!glfwWindowShouldClose(window)) {
+        // Input Handling
+        if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) {
+            glfwSetWindowShouldClose(window, true);
+        }
+
+        // Rendering: Clear the Back Buffer
+        glClearColor(0.1f, 0.1f, 0.15f, 1.0f); // Dark blue-gray
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+        // ... Geometry drawing commands will go here ...
+
+        // Swap the Back Buffer to the Front Buffer
+        glfwSwapBuffers(window);
+        
+        // Process OS events (keyboard, mouse, window resizing)
+        glfwPollEvents();
+    }
+
+    // 6. Graceful Shutdown
+    glfwTerminate();
+    return 0;
+}
+\end{lstlisting}
+
+\section{Common Mistakes \& Pitfalls}
+
+\begin{commonmistake}[Calling OpenGL Before GLAD]
+If you attempt to call \textit{any} OpenGL function (e.g., \texttt{glClearColor}) before successfully calling \texttt{gladLoadGLLoader}, your application will instantly crash with a Segmentation Fault because the function pointer memory addresses are all \texttt{nullptr}.
+\end{commonmistake}
+
+\begin{warning}[Forgetting to Poll Events]
+If your main loop forgets to call \texttt{glfwPollEvents()}, the Operating System will assume your application has frozen. On Windows, the window title bar will display "(Not Responding)" and you will be unable to drag, resize, or close the window.
+\end{warning}
+
+\section{Debugging \& Best Practices}
+
+\begin{debugging}[The Core Profile Requirement]
+Always explicitly request \texttt{GLFW\_OPENGL\_CORE\_PROFILE}. This disables all legacy OpenGL 1.0 and 2.0 functions (like \texttt{glBegin}, \texttt{glEnd}, and \texttt{glLight}). Apple macOS strictly refuses to create an OpenGL context higher than version 2.1 unless the Core Profile is explicitly requested.
+\end{debugging}
+
+\section{Performance Considerations}
+
+\begin{performance}[V-Sync and the Input Lag Tradeoff]
+Calling \texttt{glfwSwapInterval(1)} enables V-Sync, capping your frame rate to the monitor's refresh rate (e.g., 60 FPS) and preventing screen tearing. However, it introduces slight input latency. For competitive e-sports titles, you may want to set this to \texttt{0} to allow the engine to run at 300+ FPS, capturing mouse input at a higher polling resolution.
+\end{performance}
+
+\section{Summary \& Visual Takeaway}
+
+\begin{summary}[Chapter Key Takeaways]
+\begin{itemize}
+    \item OpenGL is a cross-platform API specification; the actual code lives in the GPU driver.
+    \item GLFW abstracts away OS-specific window creation and input handling.
+    \item GLAD dynamically loads GPU driver function pointers at runtime.
+    \item OpenGL is a massive global state machine.
+    \item Double Buffering and V-Sync are critical for tearing-free rendering.
+\end{itemize}
+\end{summary}
+
+\section{Exercises \& Projects}
+
+\begin{exercise}[Color Pulse]
+Modify the main application loop so that the screen clear color (\texttt{glClearColor}) smoothly pulses between red and blue over time. You can retrieve the current elapsed time in seconds using \texttt{glfwGetTime()} and apply the \texttt{std::sin()} function.
+\end{exercise}
+
+\begin{project}[Input Abstraction Class]
+Create an \texttt{InputManager} C++ class that listens to GLFW keyboard callbacks and stores the state (Pressed, Released, Held) of every key. This will prevent you from writing raw \texttt{glfwGetKey} statements directly in your application logic.
+\end{project}
+
+\section{Further Reading}
+
+\begin{itemize}
+    \item de Vries, J. \textit{LearnOpenGL} (Section: Creating a window) \cite{learnopengl}.
+    \item Sellers, G. et al. \textit{OpenGL SuperBible, 7th Edition} (Chapter 2: Our First OpenGL Program).
+\end{itemize}

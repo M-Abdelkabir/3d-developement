@@ -1,0 +1,61 @@
+
+% Chapter 57: Distribution & Licensing
+
+\chapter{Distribution \& Licensing}
+\label{chap:distribution_licensing}
+
+\section{Introduction}
+This chapter examines distribution channels, licensing models, and legal considerations for shipping commercial 3D software.
+
+\section{Learning Objectives}
+\begin{itemize}
+	\item Understand common licensing models (MIT, GPL, commercial).
+	\item Plan distribution across stores and channels.
+\end{itemize}
+
+\section{Prerequisites}
+Basic knowledge of software licensing and distribution platforms.
+
+\section{Core Concepts (TikZ)}
+\begin{center}
+\begin{tikzpicture}[node distance=1cm,auto]
+	\node[draw,rounded corners] (license) {License};
+	\node[draw,rounded corners,right=of license] (store) {Distribution Channel};
+	\draw[->] (license) -- (store);
+\end{tikzpicture}
+\end{center}
+
+\section{Detailed Explanation \& Real-World Code Example}
+Discuss license headers, third-party components, and compliance checks.
+
+\section{Code Walkthrough}
+Show how to embed license metadata into build artifacts.
+
+\section{Common Mistakes / Anti-Patterns}
+\begin{itemize}
+	\item Mixing incompatible licenses without clearance.
+\end{itemize}
+
+\section{Performance / Security Considerations}
+Distribution may expose sensitive data if artifacts are not sanitized.
+
+\section{Testing Strategy}
+Automate license scanning and compliance checks in CI.
+
+\section{Summary}
+Legal and distribution planning is as important as engineering for commercial projects.
+
+\section{Exercises}
+\begin{enumerate}
+	\item Run a license compliance scanner on a sample project.
+\end{enumerate}
+
+\section{Mini-Project}
+Create a release pipeline that packages, signs, and uploads a build to a storage provider.
+
+\section{In-Depth Internals}
+Discuss digital signatures and secure update channels.
+
+\section{Extended Example \& Test}
+Provide scripts for signing and verifying packages with examples.
+

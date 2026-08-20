@@ -1,0 +1,58 @@
+% Chapter 107: Capstone Project: Web Portfolio
+
+\chapter{Capstone Project: Web Portfolio}
+\label{chap:capstone_web}
+
+\section{Introduction}
+This capstone focuses on building an interactive web portfolio using React Three Fiber and static site deployment.
+
+\section{Learning Objectives}
+\begin{itemize}
+	\item Deploy a portfolio that showcases interactive 3D projects using modern web tooling.
+\end{itemize}
+
+\section{Prerequisites}
+Knowledge of React, bundlers (Vite/webpack), and basic web deployment strategies.
+
+\section{Core Concepts (TikZ)}
+\begin{center}
+\begin{tikzpicture}[node distance=1cm,auto]
+	\node[draw,rounded corners] (dev) {Dev Server};
+	\node[draw,rounded corners,right=of dev] (build) {Static Build};
+	\node[draw,rounded corners,right=of build] (deploy) {CDN/Hosting};
+	\draw[->] (dev) -- (build) -- (deploy);
+\end{tikzpicture}
+\end{center}
+
+\section{Detailed Explanation \& Real-World Code Example}
+Outline a minimal React Three Fiber app, asset management, and responsive deployment.
+
+\section{Code Walkthrough}
+Include examples with `@react-three/fiber`, `drei`, and basic shader integration.
+
+\section{Common Mistakes / Anti-Patterns}
+Overloading the portfolio with heavy runtime assets; prefer streaming and LODs.
+
+\section{Performance / Security Considerations}
+Use compressed assets, avoid exposing API keys client-side, and enable CSP headers.
+
+\section{Testing Strategy}
+Visual regression tests and Lighthouse audits for performance and accessibility.
+
+\section{Summary}
+A portfolio should be performant, discoverable, and showcase core competence succinctly.
+
+\section{Exercises}
+\begin{enumerate}
+	\item Build a minimal React Three Fiber scene and deploy to a static host.
+\end{enumerate}
+
+\section{Mini-Project}
+Ship a live portfolio with README, source, and deployment link.
+
+\section{In-Depth Internals}
+Discuss bundler optimizations, caching strategies, and image/GLTF optimization.
+
+\section{Extended Example \& Test}
+Provide a deployable template with scripts and sample assets.
+

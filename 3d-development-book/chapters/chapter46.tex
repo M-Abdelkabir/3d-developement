@@ -1,0 +1,28 @@
+% Chapter 46: Designing a Production C++ Engine Architecture
+
+\chapter{Designing a Production C++ Engine Architecture}
+\label{chap:engine_architecture_design}
+
+\section{Introduction}
+
+This chapter synthesizes Parts I through XI into a coherent production-grade 3D Engine Architecture: **Nexus Engine**.
+
+We structure core platform layers, windowing abstractions, renderer subsystems, resource management caches, scene graph systems, and audio/input drivers into a unified modular framework.
+
+\section{Learning Objectives}
+
+By completing this chapter, you will be able to:
+\begin{itemize}
+    \item Structure clean C++ module boundaries separating Core, Renderer, Physics, and Audio.
+    \item Implement an Asset Manager handling dynamic loading and caching of textures, shaders, and GLTF models.
+    \item Design an engine layer stack (Editor Layer, Game Layer, Overlay Layer).
+\end{itemize}
+
+\section{Summary \& Takeaways}
+
+\begin{summary}[Chapter Key Takeaways]
+\begin{itemize}
+    \item Production engines isolate platform-specific code behind clean abstract C++ interfaces.
+    \item Resource managers maintain thread-safe ref-counted caches (\texttt{std::shared\_ptr}) to avoid duplicate asset loads.
+\end{itemize}
+\end{summary}

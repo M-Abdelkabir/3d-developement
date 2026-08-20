@@ -1,0 +1,62 @@
+
+% Chapter 60: Optimization Strategies & Case Studies
+
+\chapter{Optimization Strategies \& Case Studies}
+\label{chap:optimization_strategies}
+
+\section{Introduction}
+This chapter collects optimization strategies and real-world case studies applying them to graphics subsystems.
+
+\section{Learning Objectives}
+\begin{itemize}
+	\item Identify common optimization patterns.
+	\item Apply trade-offs between CPU/GPU and memory.
+\end{itemize}
+
+\section{Prerequisites}
+Knowledge of profiling and rendering fundamentals.
+
+\section{Core Concepts (TikZ)}
+\begin{center}
+\begin{tikzpicture}[node distance=1cm,auto]
+	\node[draw,rounded corners] (profile) {Profile};
+	\node[draw,rounded corners,right=of profile] (opt) {Optimize};
+	\node[draw,rounded corners,right=of opt] (verify) {Verify};
+	\draw[->] (profile) -- (opt) -- (verify);
+\end{tikzpicture}
+\end{center}
+
+\section{Detailed Explanation \& Real-World Code Example}
+Discuss examples from batching, instancing, and memory layout improvements.
+
+\section{Code Walkthrough}
+Demonstrate a transformation from immediate-mode draw calls to batched instanced rendering.
+
+\section{Common Mistakes / Anti-Patterns}
+\begin{itemize}
+	\item Premature optimization without measurement.
+\end{itemize}
+
+\section{Performance / Security Considerations}
+Tie optimization work to measurable regression tests.
+
+\section{Testing Strategy}
+Use automated performance tests and maintain performance budgets.
+
+\section{Summary}
+Optimization requires measurement, hypothesis, and validation.
+
+\section{Exercises}
+\begin{enumerate}
+	\item Convert per-object draw calls into an instanced batch and measure improvement.
+\end{enumerate}
+
+\section{Mini-Project}
+Profile and optimize a demo scene to reduce frame time by 20%.
+
+\section{In-Depth Internals}
+Discuss GPU/CPU interaction patterns and resource binding costs.
+
+\section{Extended Example \& Test}
+Provide before/after performance traces and a test harness.
+

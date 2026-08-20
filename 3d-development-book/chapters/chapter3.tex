@@ -1,0 +1,295 @@
+% Chapter 3: Graphics Hardware
+
+\chapter{Graphics Hardware}
+\label{chap:graphics_hardware}
+
+\section{Introduction}
+
+Modern interactive 3D graphics is fundamentally an engineering compromise between computational complexity and real-time execution constraints. Generating a 4K resolution frame at 120 frames per second requires executing hundreds of billions of floating-point operations (FLOPs) and transferring tens of gigabytes of memory within an 8.33-millisecond frame budget.
+
+General-purpose Central Processing Units (CPUs) are designed to minimize latency for sequential execution threads using large caches and complex speculative execution logic. In contrast, Graphics Processing Units (GPUs) are massively parallel, throughput-oriented hardware processors engineered to execute tens of thousands of lightweight threads simultaneously. This chapter analyzes the physical microarchitecture of modern GPUs, memory hierarchies, execution scheduling models, and dedicated silicon accelerators.
+
+\section{Learning Objectives}
+
+By completing this chapter, you will be able to:
+\begin{itemize}
+    \item Differentiate between latency-oriented CPU microarchitecture and throughput-oriented GPU microarchitecture.
+    \item Describe the hardware hierarchy of Streaming Multiprocessors (SMs), Compute Units (CUs), Warps/Wavefronts, and ALUs.
+    \item Analyze SIMD (Single Instruction Multiple Data) and SIMT (Single Instruction Multiple Threads) execution models.
+    \item Calculate hardware Memory Bandwidth ($B$) and Arithmetic Intensity ($I$) using the Roofline Model.
+    \item Identify the performance impact of warp divergence, memory alignment, and PCIe bus transfers.
+\end{itemize}
+
+\section{Prerequisites}
+
+You should understand basic computer memory concepts (RAM, caches, bits, and bytes) and the rendering pipeline principles covered in Chapter \ref{chap:how_computers_create_3d_images}.
+
+\section{Why This Topic Matters}
+
+Software optimization in 3D engines is impossible without understanding hardware constraints. Writing efficient GLSL, WGSL, or C++ code requires designing algorithms that match GPU memory bandwidth capacities, eliminate SIMT branch divergence, and maximize register utilization.
+
+\section{Visual Intuition}
+
+The structural difference between a CPU and a GPU centers on silicon area allocation. A CPU allocates most silicon to cache memory and control logic, whereas a GPU allocates silicon to thousands of Arithmetic Logic Units (ALUs):
+
+\begin{center}
+\begin{tikzpicture}[scale=0.85]
+
+% CPU Architecture Block
+\draw[thick, primaryblue, fill=codebg] (0,0) rectangle (5,4);
+\node[above, primaryblue, font=\bfseries] at (2.5,4) {CPU Architecture (Latency-Oriented)};
+
+\draw[thick, fill=accentorange!20] (0.3, 2.5) rectangle (2.3, 3.7) node[pos=0.5, font=\small\bfseries]{Core 0 (Control)};
+\draw[thick, fill=accentorange!20] (2.7, 2.5) rectangle (4.7, 3.7) node[pos=0.5, font=\small\bfseries]{Core 1 (Control)};
+
+\draw[thick, fill=secondaryteal!20] (0.3, 1.2) rectangle (4.7, 2.2) node[pos=0.5, font=\small\bfseries]{Large L1/L2/L3 Cache Memory};
+\draw[thick, fill=darkgray!20] (0.3, 0.3) rectangle (4.7, 0.9) node[pos=0.5, font=\small\bfseries]{DRAM Controller / System Bus};
+
+% GPU Architecture Block
+\draw[thick, primaryblue, fill=codebg] (7,0) rectangle (13,4);
+\node[above, primaryblue, font=\bfseries] at (10,4) {GPU Architecture (Throughput-Oriented)};
+
+% Grid of ALUs
+\foreach \x in {7.3, 7.8, 8.3, 8.8, 9.3, 9.8, 10.3, 10.8, 11.3, 11.8, 12.3} {
+  \foreach \y in {2.2, 2.6, 3.0, 3.4} {
+    \draw[fill=boxgreen!40, draw=boxgreen!80] (\x, \y) rectangle (\x+0.4, \y+0.3);
+  }
+}
+\node[font=\tiny\bfseries] at (10, 3.8) {Thousands of Parallel Processing Cores (ALUs)};
+
+\draw[thick, fill=secondaryteal!20] (7.3, 1.2) rectangle (12.7, 1.9) node[pos=0.5, font=\small\bfseries]{Small Shared L2 Cache};
+\draw[thick, fill=primaryblue!20] (7.3, 0.3) rectangle (12.7, 0.9) node[pos=0.5, font=\small\bfseries]{High-Bandwidth VRAM Interface (GDDR6 / HBM3)};
+
+\end{tikzpicture}
+\end{center}
+
+\section{Core Concepts}
+
+\begin{definition}[Streaming Multiprocessor (SM) / Compute Unit (CU)]
+The primary scalable architectural building block of modern GPUs. An SM (NVIDIA) or Compute Unit (AMD) contains execution pipelines, register files, warp schedulers, L1/Shared memory caches, texture mapping units, and ray tracing acceleration cores.
+\end{definition}
+
+\begin{definition}[Warp / Wavefront]
+A group of parallel threads executed simultaneously in lockstep by an SM scheduler. NVIDIA GPUs execute threads in **Warps** of 32 threads, while AMD GPUs execute threads in **Wavefronts** of 32 or 64 threads.
+\end{definition}
+
+\begin{keyidea}[SIMD vs. SIMT]
+- **SIMD (Single Instruction Multiple Data):** A single hardware instruction executes the exact same operation across a vector register of data elements (e.g., CPU AVX-512).
+- **SIMT (Single Instruction Multiple Threads):** Multiple independent threads execute the same instruction set across parallel hardware pipelines. SIMT allows individual threads to execute independent execution paths, though branch divergence forces serialized execution.
+\end{keyidea}
+
+\section{Mathematical Foundations}
+
+\subsection{Theoretical GPU Memory Bandwidth}
+The peak memory bandwidth $B_{\text{peak}}$ of a GPU graphics memory subsystem (in Bytes per second) is determined by its bus width, memory clock frequency, and memory data rate multiplier:
+
+\begin{equation}
+B_{\text{peak}} = \left( \frac{\text{Bus Width (bits)}}{8} \right) \times \text{Memory Clock (Hz)} \times \text{Data Rate Factor}
+\label{eq:memory_bandwidth}
+\end{equation}
+
+\begin{example}[GDDR6 Bandwidth Calculation]
+Calculate the peak memory bandwidth of a GPU featuring a 256-bit memory bus interface running GDDR6 memory at a clock speed of $2.25\text{ GHz}$ ($18\text{ Gbps}$ effective memory rate, factor of 2 for DDR $\times$ 4 for QDR signaling):
+$$B_{\text{peak}} = \left( \frac{256}{8} \right) \text{ Bytes} \times 18 \times 10^9 \text{ transfers/sec} = 32 \times 18 \times 10^9 = 576.0 \text{ GB/s}$$
+\end{example}
+
+\subsection{Arithmetic Intensity and the Roofline Model}
+The **Arithmetic Intensity** $I$ of a graphics shader or compute kernel measures operational efficiency in floating-point operations per byte of memory transferred:
+
+\begin{equation}
+I = \frac{\text{Total Compute Operations (FLOPs)}}{\text{Total Memory Access (Bytes Transferred)}} \quad \left[\frac{\text{FLOPs}}{\text{Byte}}\right]
+\label{eq:arithmetic_intensity}
+\end{equation}
+
+The **Roofline Model** defines attainable performance $P$ (in GFLOPs/sec) as a function of arithmetic intensity $I$, peak compute capacity $P_{\text{max}}$, and peak memory bandwidth $B_{\text{peak}}$:
+
+\begin{equation}
+P(I) = \min\left( P_{\text{max}}, \, I \cdot B_{\text{peak}} \right)
+\end{equation}
+
+\begin{center}
+\begin{tikzpicture}[scale=0.85]
+\begin{axis}[
+    xlabel={Arithmetic Intensity $I$ (FLOPs / Byte)},
+    ylabel={Attainable Performance $P$ (GFLOPs/s)},
+    xmin=0, xmax=10,
+    ymin=0, ymax=1000,
+    grid=both,
+    axis lines=left,
+    width=10cm, height=6cm
+]
+% Memory bound slope
+\addplot[domain=0:4, ultra thick, primaryblue] {200 * x};
+% Compute bound ceiling
+\addplot[domain=4:10, ultra thick, primaryblue] {800};
+
+\node[font=\small\bfseries, color=accentorange] at (axis cs: 2, 250) {Memory-Bound Region};
+\node[font=\small\bfseries, color=boxgreen] at (axis cs: 7, 900) {Compute-Bound Region};
+\draw[dashed, red, thick] (axis cs: 4, 0) -- (axis cs: 4, 800) node[pos=0.5, right, font=\tiny\bfseries]{Knee Point ($I_{\text{knee}}$)};
+
+\end{axis}
+\end{tikzpicture}
+\end{center}
+
+\section{Detailed Technical Explanation}
+
+\subsection{GPU Hardware Pipeline Execution}
+
+Modern GPU silicon includes specialized physical units alongside general-purpose ALUs:
+1. **Texture Mapping Units (TMUs):** Dedicated hardware logic that samples 2D/3D textures, performs bilinear/trilinear filtering, and handles mipmap calculations in hardware.
+2. **Render Output Units (ROPs):** Hardware units positioned at the end of the pipeline that execute depth testing, stencil testing, MSAA anti-aliasing, and framebuffer blending operations.
+3. **Ray Tracing Cores (RT Cores):** Dedicated fixed-function hardware accelerators that perform ray-box and ray-triangle bounding volume hierarchy (BVH) traversal in hardware.
+4. **Tensor / Matrix Cores:** Hardware matrix-multiply-accumulate ($D = A \cdot B + C$) units engineered for deep learning super-sampling (DLSS) and neural graphics.
+
+\subsection{SIMT Warp Divergence}
+
+When conditional branching (\texttt{if-else} statements) depends on dynamic data that varies between threads within the same warp (32 threads), **Warp Divergence** occurs. The SM scheduler serializes execution by executing the \texttt{if} branch while masking off threads that evaluate to \texttt{false}, followed by executing the \texttt{else} branch:
+
+\begin{center}
+\begin{tikzpicture}[
+  thread/.style={rectangle, draw=darkgray, fill=boxgreen!40, minimum width=0.6cm, minimum height=0.5cm, font=\tiny},
+  disabled/.style={rectangle, draw=gray!50, fill=gray!20, minimum width=0.6cm, minimum height=0.5cm, font=\tiny}
+]
+
+\node[anchor=west, font=\small\bfseries] at (-2, 1.5) {Step 1: Evaluation};
+\foreach \x in {0,1,2,3} { \node[thread] at (\x*0.7, 1.5) {T\x}; }
+\foreach \x in {4,5,6,7} { \node[thread] at (\x*0.7, 1.5) {T\x}; }
+
+\node[anchor=west, font=\small\bfseries] at (-2, 0.7) {Step 2: IF Path Exec (Threads 0-3)};
+\foreach \x in {0,1,2,3} { \node[thread] at (\x*0.7, 0.7) {Active}; }
+\foreach \x in {4,5,6,7} { \node[disabled] at (\x*0.7, 0.7) {Masked}; }
+
+\node[anchor=west, font=\small\bfseries] at (-2, -0.1) {Step 3: ELSE Path Exec (Threads 4-7)};
+\foreach \x in {0,1,2,3} { \node[disabled] at (\x*0.7, -0.1) {Masked}; }
+\foreach \x in {4,5,6,7} { \node[thread] at (\x*0.7, -0.1) {Active}; }
+
+\end{tikzpicture}
+\end{center}
+
+\section{Complete Code Implementation}
+
+The following C++17 profiling tool measures CPU multi-threaded throughput versus scalar throughput and computes theoretical arithmetic intensity to evaluate memory bottlenecks.
+
+\begin{lstlisting}[language=C++, caption={C++17 SIMD Hardware Throughput and Memory Bandwidth Profiler}, label={lst:cpp_hardware_profiler}]
+#include <iostream>
+#include <vector>
+#include <chrono>
+#include <numeric>
+#include <thread>
+#include <cmath>
+
+void compute_heavy_kernel(const std::vector<float>& input, std::vector<float>& output, size_t start, size_t end) {
+    for (size_t i = start; i < end; ++i) {
+        float x = input[i];
+        // High Arithmetic Intensity: Multiple FLOPs per 4-byte float access
+        float val = std::sin(x) * std::cos(x) + std::sqrt(std::abs(x) + 1.0f);
+        val = std::sin(val) * std::cos(val) + std::sqrt(std::abs(val) + 1.0f);
+        output[i] = val;
+    }
+}
+
+int main() {
+    const size_t num_elements = 10'000'000;
+    const size_t element_bytes = num_elements * sizeof(float);
+
+    std::vector<float> input_data(num_elements, 1.5f);
+    std::vector<float> output_data(num_elements, 0.0f);
+
+    std::cout << "Data Size: " << (element_bytes * 2) / (1024.0 * 1024.0) << " MB (Input + Output)\n";
+
+    // Measure Multi-Threaded CPU Throughput
+    unsigned int threads_count = std::thread::hardware_concurrency();
+    std::cout << "Executing on " << threads_count << " Hardware Threads...\n";
+
+    auto start_time = std::chrono::high_resolution_clock::now();
+
+    std::vector<std::thread> workers;
+    size_t chunk_size = num_elements / threads_count;
+
+    for (unsigned int t = 0; t < threads_count; ++t) {
+        size_t start = t * chunk_size;
+        size_t end = (t == threads_count - 1) ? num_elements : start + chunk_size;
+        workers.emplace_back(compute_heavy_kernel, std::ref(input_data), std::ref(output_data), start, end);
+    }
+
+    for (auto& w : workers) {
+        w.join();
+    }
+
+    auto end_time = std::chrono::high_resolution_clock::now();
+    std::chrono::duration<double, std::milli> duration = end_time - start_time;
+
+    double seconds = duration.count() / 1000.0;
+    // Each element executes approximately 20 FLOPs
+    double total_flops = num_elements * 20.0;
+    double gflops = (total_flops / 1e9) / seconds;
+    double transferred_bytes = element_bytes * 2; // Read input + Write output
+    double bandwidth_gbps = (transferred_bytes / 1e9) / seconds;
+    double arithmetic_intensity = total_flops / transferred_bytes;
+
+    std::cout << "Execution Time: " << duration.count() << " ms\n";
+    std::cout << "Compute Throughput: " << gflops << " GFLOPs/sec\n";
+    std::cout << "Effective Bandwidth: " << bandwidth_gbps << " GB/sec\n";
+    std::cout << "Arithmetic Intensity: " << arithmetic_intensity << " FLOPs/Byte\n";
+
+    return 0;
+}
+\end{lstlisting}
+
+\section{Common Mistakes \& Pitfalls}
+
+\begin{commonmistake}[PCIe Bus Transfer Bottlenecks]
+Transferring vertex buffers or textures from System Host RAM to GPU VRAM over the PCIe bus (PCIe 4.0 $\times 16 \approx 31.5\text{ GB/s}$) is orders of magnitude slower than VRAM bandwidth ($500$--$1000\text{ GB/s}$). Never re-upload static geometry per frame; keep resources resident in GPU VRAM.
+\end{commonmistake}
+
+\begin{warning}[Warp Divergence in Shaders]
+Using dynamic control flow based on fragment properties (e.g., \texttt{if (texture2D(map, uv).a < 0.5) discard;}) creates severe warp divergence. Unused threads in the warp remain idle while active threads execute.
+\end{warning}
+
+\section{Debugging \& Profiling}
+
+\begin{debugging}[GPU Hardware Profiling Tools]
+To identify hardware performance bottlenecks, use modern GPU profilers:
+\begin{itemize}
+    \item **NVIDIA Nsight Graphics / Systems:** Analyzes SM utilization, warp stall reasons, and register pressure.
+    \item **RenderDoc:** Captures frame draw calls, pipeline state, memory buffers, and shader disassembly.
+    \item **WebGPU Timestamps:** Exposes precise GPU hardware pipeline execution durations via \texttt{GPUQuerySet}.
+\end{itemize}
+\end{debugging}
+
+\section{Performance Considerations}
+
+\begin{performance}[Register Pressure and Occupancy]
+If a GPU shader declares too many local variables, the compiler spills registers into slower L2/VRAM memory, drastically lowering **Hardware Occupancy** (the ratio of active warps to maximum supported warps per SM). Keep shader local variables minimal.
+\end{performance}
+
+\section{Summary \& Visual Takeaway}
+
+\begin{summary}[Chapter Key Takeaways]
+\begin{itemize}
+    \item GPUs achieve massive throughput by executing parallel SIMT warps (32 threads) across Streaming Multiprocessors.
+    \item Shaders are constrained by the Roofline Model: they are either **Memory-Bound** or **Compute-Bound**.
+    \item Avoid PCIe host-to-device transfers during rendering and eliminate warp divergence in shader code.
+\end{itemize}
+\end{summary}
+
+\section{Exercises \& Projects}
+
+\begin{exercise}[Roofline Knee Point]
+A GPU has a peak compute capacity $P_{\text{max}} = 16.0\text{ TFLOPs}$ and a memory bandwidth $B_{\text{peak}} = 512\text{ GB/s}$. Determine the exact knee point arithmetic intensity $I_{\text{knee}}$.
+\end{exercise}
+
+\begin{project}[PCIe vs VRAM Throughput Benchmark]
+Write a C++ OpenGL or WebGPU application that measures the millisecond latency of updating a $2048 \times 2048$ RGBA texture via host transfers vs executing a compute shader operating directly in VRAM.
+\end{project}
+
+\begin{challenge}[Warp Divergence Micro-Benchmark]
+Draft a WGSL compute shader that intentionally forces 50\% warp divergence and compare its execution time against a branchless \texttt{select()} equivalent.
+\end{challenge}
+
+\section{Further Reading}
+
+\begin{itemize}
+    \item Gregory, J. \textit{Game Engine Architecture, 3rd Edition} (Chapter 10: The Rendering Engine) \cite{gregory2018game}.
+    \item Akenine-Möller, T. et al. \textit{Real-Time Rendering, 4th Edition} (Chapter 18: Graphics Hardware) \cite{akeley2018real}.
+\end{itemize}

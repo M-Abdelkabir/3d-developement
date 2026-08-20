@@ -1,0 +1,60 @@
+% Chapter 101: Build Systems & Packaging
+
+\chapter{Build Systems \& Packaging}
+\label{chap:build_systems}
+
+\section{Introduction}
+Build systems and packaging strategies determine reproducibility, incremental build performance, and release workflows.
+
+\section{Learning Objectives}
+\begin{itemize}
+	\item Choose and configure build systems such as CMake, Bazel, or custom scripts for large projects.
+\end{itemize}
+
+\section{Prerequisites}
+Familiarity with build concepts, dependency graphs, and linker behavior.
+
+\section{Core Concepts (TikZ)}
+\begin{center}
+\begin{tikzpicture}[node distance=1cm,auto]
+	\node[draw,rounded corners] (src) {Source};
+	\node[draw,rounded corners,right=of src] (build) {Build System};
+	\node[draw,rounded corners,right=of build] (pkg) {Package/Artifact};
+	\draw[->] (src) -- (build) -- (pkg);
+\end{tikzpicture}
+\end{center}
+
+\section{Detailed Explanation \& Real-World Code Example}
+Discuss dependency management, incremental builds, and packaging for multiple platforms.
+
+\section{Code Walkthrough}
+Show a CMake example with platform-specific toolchain selection and install rules.
+
+\section{Common Mistakes / Anti-Patterns}
+\begin{itemize}
+	\item Mixing many ad-hoc scripts instead of centralizing build logic leading to unreproducible builds.
+\end{itemize}
+
+\section{Performance / Security Considerations}
+Use hermetic builds where possible and sign artifacts for secure distribution.
+
+\section{Testing Strategy}
+Automate incremental build tests and validate artifact contents with checksums.
+
+\section{Summary}
+Robust build and packaging pipelines reduce developer friction and support reproducible releases.
+
+\section{Exercises}
+\begin{enumerate}
+	\item Configure a multi-platform CMake build that produces platform-specific installers.
+\end{enumerate}
+
+\section{Mini-Project}
+Set up a reproducible build that cross-compiles and packages artifacts for two target platforms.
+
+\section{In-Depth Internals}
+Discuss build graph optimization, compiler cache (ccache), and distributed build systems.
+
+\section{Extended Example \& Test}
+Provide sample build configs and CI steps to validate packaging reproducibility.
+

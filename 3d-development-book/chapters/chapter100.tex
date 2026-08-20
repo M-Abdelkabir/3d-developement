@@ -1,0 +1,60 @@
+% Chapter 100: Cross-Compilation Toolchains
+
+\chapter{Cross-Compilation Toolchains}
+\label{chap:cross_compilation}
+
+\section{Introduction}
+Cross-compilation toolchains enable building engine binaries for multiple target platforms from a single host environment.
+
+\section{Learning Objectives}
+\begin{itemize}
+	\item Configure cross-compilation toolchains and handle platform-specific build steps.
+\end{itemize}
+
+\section{Prerequisites}
+Knowledge of build systems, toolchains (clang/gcc), and platform SDKs.
+
+\section{Core Concepts (TikZ)}
+\begin{center}
+\begin{tikzpicture}[node distance=1cm,auto]
+	\node[draw,rounded corners] (host) {Host Build};
+	\node[draw,rounded corners,right=of host] (toolchain) {Cross Toolchain};
+	\node[draw,rounded corners,right=of toolchain] (target) {Target Platform};
+	\draw[->] (host) -- (toolchain) -- (target);
+\end{tikzpicture}
+\end{center}
+
+\section{Detailed Explanation \& Real-World Code Example}
+Discuss sysroots, cross-linking, and packaging for target runtimes.
+
+\section{Code Walkthrough}
+Show a sample CMake toolchain file and steps to build for multiple targets.
+
+\section{Common Mistakes / Anti-Patterns}
+\begin{itemize}
+	\item Mixing host and target libraries leading to runtime crashes on target.
+\end{itemize}
+
+\section{Performance / Security Considerations}
+Validate cross-built binaries in emulators or QEMU and sign packages when required.
+
+\section{Testing Strategy}
+Automate cross-builds and run smoke tests on target emulators or CI hardware.
+
+\section{Summary}
+Reliable cross-compilation requires careful environment isolation, reproducible toolchains, and testing on targets.
+
+\section{Exercises}
+\begin{enumerate}
+	\item Create a CMake toolchain file to cross-compile a small native executable for an ARM target.
+\end{enumerate}
+
+\section{Mini-Project}
+Set up a CI pipeline that cross-compiles the engine and runs quick smoke tests on emulated targets.
+
+\section{In-Depth Internals}
+Discuss linker differences, ABI compatibility, and packaging for stores/consoles.
+
+\section{Extended Example \& Test}
+Provide toolchain files and CI configs for common target platforms.
+

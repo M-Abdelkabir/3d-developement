@@ -1,0 +1,57 @@
+% Chapter 34: Entity Component System (ECS) Architecture
+
+\chapter{Entity Component System (ECS) Architecture}
+\label{chap:ecs_architecture}
+
+\section{Introduction}
+
+Traditional Object-Oriented Programming (OOP) game architectures use deep inheritance hierarchies (e.g. \texttt{GameObject} $\to$ \texttt{Actor} $\to$ \texttt{Pawn} $\to$ \texttt{Player}). As project scope explodes, this pattern creates tight coupling, diamond inheritance bugs, and horrible CPU cache miss rates.
+
+Modern engine architecture favors **Entity Component Systems (ECS)**, separating identity (**Entity**), data (**Component**), and logic (**System**) into cache-friendly contiguous memory pools.
+
+\section{Learning Objectives}
+
+By completing this chapter, you will be able to:
+\begin{itemize}
+    \item Understand the architectural trio: Entity (ID), Component (POD Struct), System (Function).
+    \item Implement a sparse-set or archetype-based ECS storage pool in C++17.
+    \item Evaluate cache miss reduction using Data-Oriented Design (DOD).
+\end{itemize}
+
+\section{Code Implementation}
+
+\begin{lstlisting}[language=C++, caption={Minimal Archetype-Style Component Pool in C++17}, label={lst:cpp_ecs}]
+#include <vector>
+#include <cstdint>
+
+using Entity = uint32_t;
+
+struct TransformComponent {
+    float x, y, z;
+};
+
+struct VelocityComponent {
+    float vx, vy, vz;
+};
+
+class MovementSystem {
+public:
+    void Update(float dt, std::vector<TransformComponent>& transforms, const std::vector<VelocityComponent>& velocities) {
+        // High-speed CPU SIMD vectorizable loop
+        for (size_t i = 0; i < transforms.size(); ++i) {
+            transforms[i].x += velocities[i].vx * dt;
+            transforms[i].y += velocities[i].vy * dt;
+            transforms[i].z += velocities[i].vz * dt;
+        }
+    }
+};
+\end{lstlisting}
+
+\section{Summary \& Takeaways}
+
+\begin{summary}[Chapter Key Takeaways]
+\begin{itemize}
+    \item ECS decouples data from logic, creating flat memory arrays that maximize L1/L2 CPU cache hits.
+    \item Entities are lightweight integer IDs; Components are plain data structs; Systems are stateless functions.
+\end{itemize}
+\end{summary}

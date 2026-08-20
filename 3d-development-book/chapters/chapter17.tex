@@ -1,0 +1,294 @@
+% Chapter 17: Plane Equations, Bounding Volumes, and Intersections
+
+\chapter{Plane Equations, Bounding Volumes, and Intersections}
+\label{chap:plane_equations_and_intersections}
+
+\section{Introduction}
+
+In a 3D simulation—whether a game engine, physics solver, or ray tracer—the system must constantly answer spatial queries: Is the camera looking at this object? Did the player's bullet hit the enemy? Are these two cars colliding? Is this mesh outside the camera's view (and therefore safe to cull)?
+
+Answering these questions mathematically requires evaluating the intersections between spatial geometric primitives: Points, Rays, Planes, Spheres, and Bounding Boxes. Exact mesh-vs-mesh collision is too computationally expensive for real-time applications. Instead, 3D engines wrap complex meshes in simplified mathematical shells called **Bounding Volumes**. This chapter covers the mathematics of plane equations, ray casting, bounding volume hierarchies, and frustum culling.
+
+\section{Learning Objectives}
+
+By completing this chapter, you will be able to:
+\begin{itemize}
+    \item Define and utilize the generalized Plane Equation ($Ax + By + Cz + D = 0$) and Signed Distance fields.
+    \item Implement mathematical Ray structures ($R(t) = P_0 + t\mathbf{d}$).
+    \item Construct bounding volumes: Bounding Spheres, Axis-Aligned Bounding Boxes (AABB), and Oriented Bounding Boxes (OBB).
+    \item Solve Ray-Plane, Ray-Sphere, and AABB-AABB mathematical intersections.
+    \item Understand the broad-phase vs. narrow-phase collision detection architecture in physics engines.
+\end{itemize}
+
+\section{Prerequisites}
+
+You should understand dot products, vector projections, and cross products from Chapter \ref{chap:scalars_vectors_and_vector_spaces}.
+
+\section{Why This Topic Matters}
+
+Without intersection mathematics, a 3D world is just a hollow visual projection. Collision detection gives a world physical solidity. Furthermore, without Frustum Culling (checking if an object's bounding volume intersects the camera's view planes), the GPU would waste time processing millions of invisible vertices behind the camera, crippling the frame rate.
+
+\section{Visual Intuition}
+
+Common Bounding Volumes and Intersections are illustrated below:
+
+\begin{center}
+\begin{tikzpicture}[scale=1.1]
+
+% 1. Ray-Sphere Intersection
+\draw[thick, primaryblue, fill=codebg] (-0.5,-0.5) rectangle (4.5,3.5);
+\node[above, primaryblue, font=\bfseries] at (2.0,3.5) {1. Ray-Sphere Intersection};
+
+\draw[thick, accentorange] (2.5, 1.5) circle (1.2cm);
+\filldraw[black] (2.5, 1.5) circle (1.5pt) node[below] {$C$};
+
+\draw[->, ultra thick, boxpurple] (0, 0.5) -- (4, 2.1) node[midway, above left, font=\tiny\bfseries]{Ray $R(t)$};
+\filldraw[red] (1.37, 1.05) circle (2pt) node[above left, font=\tiny\bfseries]{$t_1$};
+\filldraw[red] (3.4, 1.85) circle (2pt) node[below right, font=\tiny\bfseries]{$t_2$};
+
+% 2. AABB Collision
+\draw[thick, primaryblue, fill=codebg] (5.5,-0.5) rectangle (10.5,3.5);
+\node[above, primaryblue, font=\bfseries] at (8.0,3.5) {2. AABB vs AABB Collision};
+
+\draw[thick, secondaryteal, fill=secondaryteal!20] (6.0, 0.5) rectangle (8.0, 2.5);
+\node[font=\small\bfseries] at (7.0, 1.5) {AABB 1};
+\filldraw[black] (6.0, 0.5) circle (1.5pt) node[below, font=\tiny] {$Min_1$};
+\filldraw[black] (8.0, 2.5) circle (1.5pt) node[above, font=\tiny] {$Max_1$};
+
+\draw[thick, boxgreen, fill=boxgreen!30, opacity=0.8] (7.2, 1.0) rectangle (9.5, 3.0);
+\node[font=\small\bfseries] at (8.4, 2.0) {AABB 2};
+
+\draw[dashed, red, ultra thick] (7.2, 1.0) rectangle (8.0, 2.5);
+\node[color=red, font=\tiny\bfseries] at (7.6, 1.75) {Overlap};
+
+% 3. Plane Signed Distance
+\draw[thick, primaryblue, fill=codebg] (11.5,-0.5) rectangle (16.5,3.5);
+\node[above, primaryblue, font=\bfseries] at (14.0,3.5) {3. Plane Signed Distance};
+
+% Plane line
+\draw[ultra thick, accentorange] (12.0, 1.0) -- (16.0, 2.5);
+\draw[->, thick, boxpurple] (14.0, 1.75) -- (13.25, 3.75) node[right, font=\tiny\bfseries]{Normal $\mathbf{n}$};
+
+% Positive Point
+\filldraw[secondaryteal] (12.5, 2.8) circle (2pt) node[above, font=\tiny\bfseries]{$P_1$ (Distance $> 0$)};
+\draw[dashed, secondaryteal] (12.5, 2.8) -- (13.1, 1.4);
+
+% Negative Point
+\filldraw[red] (15.0, 0.5) circle (2pt) node[below, font=\tiny\bfseries]{$P_2$ (Distance $< 0$)};
+\draw[dashed, red] (15.0, 0.5) -- (14.5, 1.95);
+
+\end{tikzpicture}
+\end{center}
+
+\section{Core Concepts}
+
+\begin{definition}[Plane Equation]
+A 3D plane extends infinitely and divides space into two half-spaces. It is defined by a normal vector $\mathbf{n} = (A, B, C)$ perpendicular to the surface, and a scalar $D$ representing the distance from the origin along the normal. The implicit equation is:
+\begin{equation}
+Ax + By + Cz + D = 0 \quad \implies \quad \mathbf{n} \cdot \mathbf{p} + D = 0
+\label{eq:plane_equation}
+\end{equation}
+If the normal $\mathbf{n}$ is normalized ($\|\mathbf{n}\| = 1$), evaluating $\mathbf{n} \cdot \mathbf{p} + D$ returns the exact perpendicular distance from point $\mathbf{p}$ to the plane (the Signed Distance).
+\end{definition}
+
+\begin{definition}[Ray Equation]
+A parametric ray originates at point $O$ and travels infinitely along a normalized direction vector $\mathbf{d}$. The position on the ray at parameter time $t$ is:
+\begin{equation}
+R(t) = O + t\mathbf{d} \quad (t \ge 0)
+\label{eq:ray_equation}
+\end{equation}
+\end{definition}
+
+\begin{definition}[Bounding Volumes]
+- **Bounding Sphere:** Defined by a center point $C$ and a scalar radius $r$. Fastest intersection tests.
+- **AABB (Axis-Aligned Bounding Box):** A box aligned to the world X, Y, Z axes. Defined by two points: $Min = (x_{min}, y_{min}, z_{min})$ and $Max = (x_{max}, y_{max}, z_{max})$. Fast tests, but poor fit for rotated objects.
+- **OBB (Oriented Bounding Box):** A box that rotates with the object. Fits geometry tightly but requires expensive Separating Axis Theorem (SAT) math to test for intersections.
+\end{definition}
+
+\section{Mathematical Foundations \& Formal Proofs}
+
+\subsection{Ray-Plane Intersection}
+
+To find where a ray $R(t) = O + t\mathbf{d}$ intersects a plane $\mathbf{n} \cdot \mathbf{p} + D = 0$, substitute the ray equation into the plane equation for $\mathbf{p}$:
+
+\begin{align}
+\mathbf{n} \cdot (O + t\mathbf{d}) + D &= 0 \\
+(\mathbf{n} \cdot O) + t(\mathbf{n} \cdot \mathbf{d}) + D &= 0 \\
+t(\mathbf{n} \cdot \mathbf{d}) &= -(\mathbf{n} \cdot O + D) \\
+t &= \frac{-(\mathbf{n} \cdot O + D)}{\mathbf{n} \cdot \mathbf{d}}
+\end{align}
+
+If $\mathbf{n} \cdot \mathbf{d} = 0$, the ray is parallel to the plane (no intersection). If $t < 0$, the plane is behind the ray origin. Otherwise, the intersection point is $P = O + t\mathbf{d}$.
+
+\subsection{Ray-Sphere Intersection}
+
+A sphere is defined by $\|P - C\|^2 = r^2$. Substituting the ray $R(t) = O + t\mathbf{d}$:
+
+\begin{equation}
+(O + t\mathbf{d} - C) \cdot (O + t\mathbf{d} - C) = r^2
+\end{equation}
+
+Let $\mathbf{L} = O - C$. Expanding the dot product yields a quadratic equation in the form $at^2 + bt + c = 0$:
+\begin{align}
+a &= \mathbf{d} \cdot \mathbf{d} = 1 \quad \text{(since } \mathbf{d} \text{ is normalized)} \\
+b &= 2 (\mathbf{d} \cdot \mathbf{L}) \\
+c &= (\mathbf{L} \cdot \mathbf{L}) - r^2
+\end{align}
+The roots are found using the quadratic formula $t = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}$.
+- If discriminant $b^2 - 4ac < 0$: The ray misses the sphere.
+- If $b^2 - 4ac = 0$: The ray grazes the sphere edge (one intersection).
+- If $b^2 - 4ac > 0$: The ray pierces the sphere (two intersections $t_1, t_2$).
+
+\section{Detailed Technical Explanation}
+
+\subsection{Broad-Phase vs Narrow-Phase Collision Detection}
+
+Checking every polygon of every mesh against every other mesh requires $O(N^2)$ complex tests per frame. Physics engines optimize this using a two-tiered pipeline:
+1. **Broad-Phase:** Coarse AABB or Bounding Sphere intersection checks. Using Spatial Partitioning algorithms (Octrees, BVH trees, Grid Hashes), non-colliding objects are quickly dismissed in $O(N \log N)$ time.
+2. **Narrow-Phase:** Only objects whose bounding volumes overlap in the Broad-Phase proceed to exact triangle-triangle mesh intersection tests.
+
+\section{Complete Code Implementation}
+
+\begin{lstlisting}[language=C++, caption={Complete C++17 Intersection Math Library}, label={lst:cpp_intersection}]
+#include <iostream>
+#include <cmath>
+#include <algorithm>
+
+// Vector3 structure assumption
+struct Vector3 {
+    float x, y, z;
+    Vector3 operator-(const Vector3& o) const { return {x-o.x, y-o.y, z-o.z}; }
+    Vector3 operator+(const Vector3& o) const { return {x+o.x, y+o.y, z+o.z}; }
+    Vector3 operator*(float s) const { return {x*s, y*s, z*s}; }
+    float Dot(const Vector3& o) const { return x*o.x + y*o.y + z*o.z; }
+};
+
+struct Ray {
+    Vector3 origin;
+    Vector3 direction; // Must be normalized
+};
+
+struct AABB {
+    Vector3 minBounds;
+    Vector3 maxBounds;
+
+    // AABB vs AABB Collision Check
+    bool Intersects(const AABB& other) const {
+        return (minBounds.x <= other.maxBounds.x && maxBounds.x >= other.minBounds.x) &&
+               (minBounds.y <= other.maxBounds.y && maxBounds.y >= other.minBounds.y) &&
+               (minBounds.z <= other.maxBounds.z && maxBounds.z >= other.minBounds.z);
+    }
+};
+
+struct Sphere {
+    Vector3 center;
+    float radius;
+};
+
+class IntersectionMath {
+public:
+    // Ray vs Sphere Intersection
+    // Returns true if hit, populating hitDistance with the closest t value
+    static bool RayIntersectsSphere(const Ray& ray, const Sphere& sphere, float& hitDistance) {
+        Vector3 L = ray.origin - sphere.center;
+        
+        float a = ray.direction.Dot(ray.direction); // Should be 1.0 if normalized
+        float b = 2.0f * ray.direction.Dot(L);
+        float c = L.Dot(L) - (sphere.radius * sphere.radius);
+        
+        float discriminant = (b * b) - (4.0f * a * c);
+        
+        if (discriminant < 0.0f) {
+            return false; // No intersection
+        }
+        
+        // Two intersections, find the nearest positive t
+        float sqrtDisc = std::sqrt(discriminant);
+        float t1 = (-b - sqrtDisc) / (2.0f * a);
+        float t2 = (-b + sqrtDisc) / (2.0f * a);
+        
+        if (t1 > 0.0f) {
+            hitDistance = t1;
+            return true;
+        }
+        
+        if (t2 > 0.0f) {
+            hitDistance = t2;
+            return true;
+        }
+        
+        return false; // Sphere is entirely behind the ray origin
+    }
+};
+
+int main() {
+    std::cout << "=== 3D Intersection Math Demo ===\n";
+
+    // Test AABB Collision
+    AABB box1{{0.0f, 0.0f, 0.0f}, {2.0f, 2.0f, 2.0f}};
+    AABB box2{{1.5f, 1.0f, 1.0f}, {3.0f, 3.0f, 3.0f}};
+    
+    std::cout << "AABB Collision: " << (box1.Intersects(box2) ? "HIT" : "MISS") << "\n";
+
+    // Test Ray-Sphere Intersection
+    Ray ray{{0.0f, 0.0f, 5.0f}, {0.0f, 0.0f, -1.0f}}; // Shooting down -Z
+    Sphere target{{0.0f, 0.0f, 0.0f}, 2.0f}; // Sphere at origin, radius 2
+    
+    float t = 0.0f;
+    if (IntersectionMath::RayIntersectsSphere(ray, target, t)) {
+        std::cout << "Ray hit Sphere at distance: " << t << "\n";
+    }
+
+    return 0;
+}
+\end{lstlisting}
+
+\section{Common Mistakes \& Pitfalls}
+
+\begin{commonmistake}[Ray Self-Intersection in Ray Tracing]
+When calculating shadows in a ray tracer, a shadow ray is shot outward from the surface hit-point toward the light. Due to floating-point imprecision, the shadow ray's origin $(P = O + t\mathbf{d})$ might calculate as slightly beneath the surface. It immediately collides with its own surface, resulting in "Shadow Acne" (black speckles). You must offset the ray origin slightly along the surface normal: $O_{\text{new}} = P + (\mathbf{n} \times \epsilon)$.
+\end{commonmistake}
+
+\section{Debugging \& Best Practices}
+
+\begin{debugging}[Visualizing Bounding Boxes]
+If collision detection isn't working, the number one cause is that the mathematical AABB is misaligned with the visual mesh. Always implement an engine debug overlay mode that draws raw wireframe lines for every AABB using the \texttt{minBounds} and \texttt{maxBounds} coordinates.
+\end{debugging}
+
+\section{Performance Considerations}
+
+\begin{performance}[SIMD AABB Collision Check]
+The AABB-AABB intersection requires 6 boolean comparisons. Using Intel SSE or AVX intrinsics, you can load the min and max coordinates into 128-bit vector registers (\texttt{\_mm\_cmple\_ps} and \texttt{\_mm\_cmpge\_ps}) and execute all 6 comparisons simultaneously in a single CPU cycle. This accelerates Broad-Phase physics loops massively.
+\end{performance}
+
+\section{Summary \& Visual Takeaway}
+
+\begin{summary}[Chapter Key Takeaways]
+\begin{itemize}
+    \item Planes partition space using $Ax + By + Cz + D = 0$.
+    \item Raycasting requires solving polynomial algebraic equations against geometric primitives.
+    \item AABB (Axis-Aligned Bounding Boxes) offer extremely fast collision checks using Min/Max coordinate bound comparisons.
+    \item Production engines utilize Broad-Phase (Box/Sphere checks) to cull invisible or non-colliding objects before attempting Narrow-Phase complex math.
+\end{itemize}
+\end{summary}
+
+\section{Exercises \& Projects}
+
+\begin{exercise}[Ray-AABB Intersection (Slab Method)]
+Research and implement the "Slab Method" (also known as the Kay-Kajiya algorithm) for calculating the exact intersection distance $t$ between a Ray and an AABB.
+\end{exercise}
+
+\begin{project}[Frustum Culling Implementation]
+Create a \texttt{Frustum} class that extracts the 6 plane equations (Left, Right, Top, Bottom, Near, Far) from a Camera's combined View-Projection matrix. Write a function that checks if a Bounding Sphere is inside the Frustum to cull rendering.
+\end{project}
+
+\begin{challenge}[Separating Axis Theorem for OBBs]
+Axis-Aligned boxes fail when objects rotate. Research the Separating Axis Theorem (SAT) and implement an intersection function between two Oriented Bounding Boxes (OBB).
+\end{challenge}
+
+\section{Further Reading}
+
+\begin{itemize}
+    \item Ericson, C. \textit{Real-Time Collision Detection}. Morgan Kaufmann, 2005. (The industry bible for intersection mathematics).
+    \item Akenine-Möller, T. et al. \textit{Real-Time Rendering, 4th Edition} (Chapter 22: Intersection Test Methods) \cite{akeley2018real}.
+\end{itemize}

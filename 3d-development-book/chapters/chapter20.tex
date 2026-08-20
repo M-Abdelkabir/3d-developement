@@ -1,0 +1,265 @@
+% Chapter 20: Bounding Volume Hierarchies (BVH)
+
+\chapter{Bounding Volume Hierarchies (BVH)}
+\label{chap:bounding_volume_hierarchies}
+
+\section{Introduction}
+
+In Chapter \ref{chap:spatial_partitioning}, we explored Octrees, which divide **space** evenly regardless of the objects inside it. However, if a massive spaceship crosses the boundary of an Octree node, it technically belongs to multiple nodes simultaneously, complicating intersection logic and causing memory bloat.
+
+A **Bounding Volume Hierarchy (BVH)** takes the opposite approach: it partitions the **objects** themselves, not the space. A BVH is a tree where each leaf node contains a geometric object (like a mesh triangle), and each internal node represents a bounding volume (usually an AABB) that tightly wraps all its children. BVHs are the undisputed industry standard for accelerating GPU Ray Tracing (DXR/Vulkan RT) and complex rigid-body physics engines.
+
+\section{Learning Objectives}
+
+By completing this chapter, you will be able to:
+\begin{itemize}
+    \item Understand the fundamental difference between Spatial Partitioning (Octrees) and Object Partitioning (BVHs).
+    \item Calculate the cost of ray intersections using the Surface Area Heuristic (SAH).
+    \item Implement a Top-Down Recursive BVH builder in C++ dividing objects along their longest spatial axis.
+    \item Traverse a BVH efficiently to execute Ray-Triangle or Ray-Mesh intersection queries.
+    \item Understand how BVHs are linearized and uploaded to GPU buffers for hardware-accelerated Ray Tracing.
+\end{itemize}
+
+\section{Prerequisites}
+
+You should understand AABB intersection math from Chapter \ref{chap:plane_equations_and_intersections}, and recursive tree structures from Chapter \ref{chap:spatial_partitioning}.
+
+\section{Why This Topic Matters}
+
+Without a BVH, Path Tracing algorithms (which shoot millions of light rays per pixel) would take weeks to render a single frame. With a highly optimized BVH utilizing the Surface Area Heuristic, modern GPUs can trace billions of rays per second against scenes with millions of triangles, enabling real-time cinematic lighting and reflections.
+
+\section{Visual Intuition}
+
+The object-centric wrapping structure of a BVH is illustrated below:
+
+\begin{center}
+\begin{tikzpicture}[scale=1.1]
+
+% 1. Geometric Objects (Triangles)
+\draw[thick, primaryblue, fill=codebg] (-0.5,-0.5) rectangle (10.5,4.5);
+\node[above, primaryblue, font=\bfseries] at (5.0,4.5) {BVH Object Partitioning Structure};
+
+% Cluster 1 (Left)
+\filldraw[accentorange] (1, 1) -- (2, 1) -- (1.5, 2) -- cycle;
+\filldraw[accentorange] (2.2, 1.5) -- (3, 0.5) -- (2.5, 2.5) -- cycle;
+
+% Cluster 2 (Right)
+\filldraw[secondaryteal] (6, 3) -- (7, 2.5) -- (6.5, 4) -- cycle;
+\filldraw[secondaryteal] (8, 2) -- (9, 1.5) -- (8.5, 3) -- cycle;
+\filldraw[secondaryteal] (6.5, 1) -- (7.5, 0.5) -- (7.5, 1.5) -- cycle;
+
+% Leaf AABBs
+\draw[dashed, thick, black] (1, 1) rectangle (2, 2);
+\draw[dashed, thick, black] (2.2, 0.5) rectangle (3, 2.5);
+\draw[dashed, thick, black] (6, 2.5) rectangle (7, 4);
+\draw[dashed, thick, black] (8, 1.5) rectangle (9, 3);
+\draw[dashed, thick, black] (6.5, 0.5) rectangle (7.5, 1.5);
+
+% Internal Nodes (AABBs wrapping clusters)
+\draw[ultra thick, accentorange] (0.8, 0.3) rectangle (3.2, 2.7);
+\node[color=accentorange, font=\small\bfseries] at (2.0, 3.0) {Left Child Node};
+
+\draw[ultra thick, secondaryteal] (5.8, 0.3) rectangle (9.2, 4.2);
+\node[color=secondaryteal, font=\small\bfseries] at (7.5, 4.4) {Right Child Node};
+
+% Root Node
+\draw[ultra thick, boxpurple] (0.5, 0.1) rectangle (9.5, 4.8);
+\node[color=boxpurple, font=\small\bfseries] at (5.0, 0.3) {Root Node AABB};
+
+\end{tikzpicture}
+\end{center}
+
+\section{Core Concepts}
+
+\begin{definition}[Bounding Volume Hierarchy (BVH)]
+A BVH is an object-centric tree. The root node encompasses all objects in the scene. The objects are sorted and split into two (or more) child nodes, and a bounding volume is calculated to fit exactly around the objects in each child. This process repeats recursively until a leaf node contains only a few objects (or a single triangle).
+\end{definition}
+
+\begin{definition}[Surface Area Heuristic (SAH)]
+When splitting a node into two children, a naive approach simply splits the objects down the middle of the longest spatial axis. However, if 90\% of the objects are clustered on one side, this creates inefficient bounding boxes with lots of empty space.
+The **SAH** mathematical cost function calculates the optimal split index by minimizing the probability of a ray hitting the empty space of the child bounding boxes.
+\begin{equation}
+\text{Cost} = C_{\text{trav}} + \frac{S_A}{S_{\text{node}}} N_A C_{\text{isect}} + \frac{S_B}{S_{\text{node}}} N_B C_{\text{isect}}
+\end{equation}
+Where $S$ is the surface area of the bounding box, $N$ is the number of primitives, and $C$ represents computational CPU/GPU cycle costs.
+\end{definition}
+
+\section{Detailed Technical Explanation}
+
+\subsection{Top-Down Construction Algorithm (Longest Axis Split)}
+
+The simplest method to build a BVH is Top-Down:
+1. Compute the bounding box that encompasses all triangles in the current node.
+2. Find the longest axis of this bounding box ($X, Y,$ or $Z$).
+3. Sort all the triangles along this longest axis based on their centroid coordinates.
+4. Split the sorted array in half.
+5. Create a Left Child with the first half, and a Right Child with the second half.
+6. Recurse until a node contains $\le 2$ triangles (Leaf Node).
+
+\section{Complete Code Implementation}
+
+\begin{lstlisting}[language=C++, caption={Complete C++17 BVH Builder and Ray Traverser}, label={lst:cpp_bvh}]
+#include <iostream>
+#include <vector>
+#include <algorithm>
+#include <memory>
+#include <cmath>
+
+struct Vector3 { float x, y, z; };
+struct Ray { Vector3 origin, dir; };
+
+struct AABB {
+    Vector3 minBounds{1e9f, 1e9f, 1e9f}, maxBounds{-1e9f, -1e9f, -1e9f};
+    
+    void Expand(const Vector3& p) {
+        minBounds.x = std::min(minBounds.x, p.x);
+        minBounds.y = std::min(minBounds.y, p.y);
+        minBounds.z = std::min(minBounds.z, p.z);
+        maxBounds.x = std::max(maxBounds.x, p.x);
+        maxBounds.y = std::max(maxBounds.y, p.y);
+        maxBounds.z = std::max(maxBounds.z, p.z);
+    }
+    
+    // Simplistic Ray-AABB test for demonstration
+    bool IntersectRay(const Ray& r) const {
+        // Implementation omitted for brevity (See Chapter 17 Slab Method)
+        return true; 
+    }
+};
+
+struct Triangle {
+    Vector3 v0, v1, v2;
+    Vector3 Centroid() const {
+        return {(v0.x + v1.x + v2.x)/3.0f, (v0.y + v1.y + v2.y)/3.0f, (v0.z + v1.z + v2.z)/3.0f};
+    }
+};
+
+class BVHNode {
+public:
+    AABB bounds;
+    std::unique_ptr<BVHNode> left{nullptr};
+    std::unique_ptr<BVHNode> right{nullptr};
+    std::vector<Triangle> triangles; // Populated only if leaf node
+
+    void Build(std::vector<Triangle>& tris, size_t start, size_t end) {
+        // 1. Calculate node bounds
+        for (size_t i = start; i < end; ++i) {
+            bounds.Expand(tris[i].v0);
+            bounds.Expand(tris[i].v1);
+            bounds.Expand(tris[i].v2);
+        }
+
+        size_t count = end - start;
+        if (count <= 2) {
+            // Base Case: Leaf Node
+            for(size_t i=start; i<end; ++i) {
+                triangles.push_back(tris[i]);
+            }
+            return;
+        }
+
+        // 2. Find longest axis
+        Vector3 size = {bounds.maxBounds.x - bounds.minBounds.x,
+                        bounds.maxBounds.y - bounds.minBounds.y,
+                        bounds.maxBounds.z - bounds.minBounds.z};
+        int axis = 0;
+        if (size.y > size.x && size.y > size.z) axis = 1;
+        else if (size.z > size.x && size.z > size.y) axis = 2;
+
+        // 3. Sort triangles along the longest axis based on centroid
+        std::sort(tris.begin() + start, tris.begin() + end, [axis](const Triangle& a, const Triangle& b) {
+            float ca = axis == 0 ? a.Centroid().x : (axis == 1 ? a.Centroid().y : a.Centroid().z);
+            float cb = axis == 0 ? b.Centroid().x : (axis == 1 ? b.Centroid().y : b.Centroid().z);
+            return ca < cb;
+        });
+
+        // 4. Split and Recurse
+        size_t mid = start + count / 2;
+        left = std::make_unique<BVHNode>();
+        left->Build(tris, start, mid);
+        
+        right = std::make_unique<BVHNode>();
+        right->Build(tris, mid, end);
+    }
+
+    bool Traverse(const Ray& ray) const {
+        if (!bounds.IntersectRay(ray)) return false;
+
+        if (!left && !right) {
+            // Leaf node: perform exact ray-triangle tests here
+            std::cout << "Traversed to Leaf Node testing " << triangles.size() << " triangles.\n";
+            return true; 
+        }
+
+        bool hitLeft = left ? left->Traverse(ray) : false;
+        bool hitRight = right ? right->Traverse(ray) : false;
+        return hitLeft || hitRight;
+    }
+};
+
+int main() {
+    std::vector<Triangle> mesh = {
+        {{0,0,0}, {1,0,0}, {0,1,0}},
+        {{5,5,5}, {6,5,5}, {5,6,5}},
+        {{10,0,0}, {11,0,0}, {10,1,0}}
+    };
+
+    BVHNode root;
+    root.Build(mesh, 0, mesh.size());
+
+    Ray testRay{{0.5f, 0.5f, -10.0f}, {0, 0, 1.0f}};
+    root.Traverse(testRay);
+
+    return 0;
+}
+\end{lstlisting}
+
+\section{Common Mistakes \& Pitfalls}
+
+\begin{commonmistake}[Overlapping Bounding Boxes]
+Unlike Octrees, the AABB bounds of a BVH left child and right child are \textit{allowed} and \textit{expected} to overlap geometrically. Trying to force non-overlapping child nodes in a BVH will corrupt the object containment rules and break ray intersection accuracy.
+\end{commonmistake}
+
+\begin{warning}[Deep Recursion Stack Overflows]
+A poorly balanced BVH constructed without SAH can degrade into a linked list structure where every right child contains $N-1$ triangles. For a mesh with $1,000,000$ triangles, this causes $1,000,000$ nested recursive function calls, immediately blowing up the application Call Stack.
+\end{warning}
+
+\section{Debugging \& Best Practices}
+
+\begin{debugging}[Visualizing Bounding Box Overlaps]
+The efficiency of a BVH is inversely proportional to the amount of overlap between sibling bounding boxes. Write a debug renderer that draws the wireframes of the BVH. Visually inspecting the tightness of the boxes is the fastest way to verify your SAH split logic.
+\end{debugging}
+
+\section{Performance Considerations}
+
+\begin{performance}[Flattening BVHs for Hardware GPU Traversal]
+GPU shaders (Vulkan GLSL / HLSL) cannot use recursive function calls or heap pointers (\texttt{std::unique\_ptr}). To send a BVH to the GPU for raytracing, it must be **Flattened** into a contiguous 1D Array (Data-Oriented Design), replacing child pointers with integer array indices. Furthermore, nodes must be padded to strictly align with 16-byte or 32-byte GPU memory boundaries.
+\end{performance}
+
+\section{Summary \& Visual Takeaway}
+
+\begin{summary}[Chapter Key Takeaways]
+\begin{itemize}
+    \item BVHs partition objects, while Octrees partition space.
+    \item BVH child AABBs tightly wrap their contained geometry and are allowed to overlap.
+    \item Top-Down BVH construction using the Longest Axis Split provides an easy baseline, but Surface Area Heuristic (SAH) provides the fastest ray traversal times.
+    \item GPU raytracing (DXR / RTX) relies entirely on flattened, linearized BVH arrays.
+\end{itemize}
+\end{summary}
+
+\section{Exercises \& Projects}
+
+\begin{exercise}[SAH Cost Function]
+Modify the provided \texttt{Build()} function. Instead of splitting blindly down the middle of the longest axis array, calculate the SAH cost function at 8 different potential splitting indices and choose the index with the lowest theoretical ray intersection cost.
+\end{exercise}
+
+\begin{project}[Bottom-Up BVH Builder]
+Research and implement a **Bottom-Up BVH Builder**. Instead of starting with the root and splitting, start by turning every triangle into a leaf node, then iteratively merge the two closest nodes together into a parent until only the single Root node remains.
+\end{project}
+
+\section{Further Reading}
+
+\begin{itemize}
+    \item Pharr, M. et al. \textit{Physically Based Rendering} (Chapter 4: Bounding Volume Hierarchies) \cite{pharr2016physically}.
+    \item Wald, I. "On fast Construction of SAH-based Bounding Volume Hierarchies", \textit{IEEE Symposium on Interactive Ray Tracing}, 2007.
+\end{itemize}

@@ -1,0 +1,62 @@
+
+% Chapter 58: Profiling CPU & Memory
+
+\chapter{Profiling CPU \& Memory}
+\label{chap:profiling_cpu_memory}
+
+\section{Introduction}
+Profiling identifies CPU and memory bottlenecks enabling targeted optimizations.
+
+\section{Learning Objectives}
+\begin{itemize}
+	\item Use profiler tools to isolate hotspots.
+	\item Interpret allocation profiles and memory fragmentation.
+\end{itemize}
+
+\section{Prerequisites}
+Familiarity with performance counters and basic sampling profilers.
+
+\section{Core Concepts (TikZ)}
+\begin{center}
+\begin{tikzpicture}[node distance=1cm,auto]
+	\node[draw,rounded corners] (app) {Application};
+	\node[draw,rounded corners,right=of app] (prof) {Profiler};
+	\node[draw,rounded corners,right=of prof] (report) {Report};
+	\draw[->] (app) -- (prof) -- (report);
+\end{tikzpicture}
+\end{center}
+
+\section{Detailed Explanation \& Real-World Code Example}
+Examples of sampling vs instrumentation profiling and how to interpret flame graphs.
+
+\section{Code Walkthrough}
+Show usage of profiling macros and lightweight sampling integration.
+
+\section{Common Mistakes / Anti-Patterns}
+\begin{itemize}
+	\item Optimizing without measurements.
+\end{itemize}
+
+\section{Performance / Security Considerations}
+Profilers can affect timing; measure the overhead introduced by instrumentation.
+
+\section{Testing Strategy}
+Establish performance baselines and regression tests for critical paths.
+
+\section{Summary}
+Profiling provides evidence-based targets for optimization.
+
+\section{Exercises}
+\begin{enumerate}
+	\item Generate a flame graph for a sample application and identify the top hotspot.
+\end{enumerate}
+
+\section{Mini-Project}
+Instrument an engine subsystem and produce a performance report with actionable recommendations.
+
+\section{In-Depth Internals}
+Discuss sampling intervals, stack unwinding, and symbol resolution.
+
+\section{Extended Example \& Test}
+Provide example profiler outputs and a script to run automated performance tests.
+

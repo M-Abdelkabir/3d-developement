@@ -1,0 +1,28 @@
+% Chapter 39: Mesh Shaders & GPU Occlusion Culling
+
+\chapter{Mesh Shaders \& GPU Occlusion Culling}
+\label{chap:mesh_shaders}
+
+\section{Introduction}
+
+The classic Vertex Shader pipeline (Input Assembler $\to$ Vertex Shader $\to$ Geometry Shader) was designed in the 1990s. It processes geometry one single vertex at a time, creating massive bandwidth bottlenecks when handling micro-polygon models (like Unreal Engine 5's Nanite).
+
+**Mesh Shaders** replace the entire fixed-function front-end of the GPU with a compute-like programming model that operates on small clusters of geometry called **Meshlets** (typically 64 vertices and 126 triangles).
+
+\section{Learning Objectives}
+
+By completing this chapter, you will be able to:
+\begin{itemize}
+    \item Understand the Task Shader (Amplification Shader) and Mesh Shader pipeline.
+    \item Deconstruct 3D meshes into optimized Meshlets.
+    \item Perform per-meshlet cone culling, frustum culling, and hi-Z depth occlusion culling on the GPU.
+\end{itemize}
+
+\section{Summary \& Takeaways}
+
+\begin{summary}[Chapter Key Takeaways]
+\begin{itemize}
+    \item Mesh Shaders operate on groups of primitives (Meshlets) rather than individual vertices.
+    \item Task Shaders cull entire meshlets before they ever reach the rasterizer, rendering sub-pixel detail efficiently.
+\end{itemize}
+\end{summary}

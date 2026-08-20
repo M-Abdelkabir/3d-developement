@@ -1,0 +1,128 @@
+% Chapter 21: The Graphics Pipeline and Rasterization
+
+\chapter{The Graphics Pipeline and Rasterization}
+\label{chap:the_graphics_pipeline_and_rasterization}
+
+\section{Introduction}
+
+The journey from a 3D coordinate floating in an abstract mathematical void to a colored pixel glowing on your physical monitor is defined by the **Graphics Rendering Pipeline**. Before the year 2000, GPUs were "Fixed-Function"; developers fed them triangles and configured predefined settings like lighting colors, but the internal mathematical algorithms were hardcoded into the silicon. 
+
+Today, modern APIs (OpenGL, Vulkan, WebGPU) expose a **Programmable Pipeline**. The developer writes custom C-like programs called **Shaders** that execute directly on thousands of GPU cores simultaneously. This chapter deconstructs the pipeline into its constituent stages, focusing heavily on Rasterization—the magic mathematical leap from 3D vector geometry to 2D rasterized pixels.
+
+\section{Learning Objectives}
+
+By completing this chapter, you will be able to:
+\begin{itemize}
+    \item Diagram the complete modern graphics pipeline, identifying programmable vs. fixed-function stages.
+    \item Understand the exact inputs and outputs of the Vertex Shader and the Fragment (Pixel) Shader.
+    \item Explain the mathematical process of Rasterization using Edge Functions and Barycentric Coordinates.
+    \item Differentiate between vertex attributes (per-vertex) and interpolated varyings (per-pixel).
+    \item Understand how Depth Testing (Z-Buffering) and Blending resolve final pixel visibility.
+\end{itemize}
+
+\section{Prerequisites}
+
+You should understand the Coordinate Space Pipeline (Local $\to$ World $\to$ View $\to$ Clip) from Chapter \ref{chap:projections_and_coordinate_spaces}.
+
+\section{Why This Topic Matters}
+
+If you do not understand the rendering pipeline, graphics programming will feel like attempting to assemble an engine blindfolded. Every API call in OpenGL or Vulkan exists solely to configure a specific stage of this pipeline. Knowing *where* a shader executes determines *why* it has access to specific data.
+
+\section{Visual Intuition}
+
+The standard Programmable Rasterization Pipeline is illustrated below:
+
+\begin{center}
+\begin{tikzpicture}[scale=1.05]
+
+% Pipeline Stages
+\node[draw=primaryblue, thick, fill=lightgray, minimum width=3cm, minimum height=1cm, rounded corners] (fetch) at (0, 7) {\textbf{Vertex Fetch}};
+\node[draw=accentorange, ultra thick, fill=accentorange!20, minimum width=3cm, minimum height=1cm, rounded corners] (vs) at (0, 5.5) {\textbf{Vertex Shader}};
+\node[draw=primaryblue, thick, fill=lightgray, minimum width=3cm, minimum height=1cm, rounded corners] (rast) at (0, 4) {\textbf{Rasterization}};
+\node[draw=accentorange, ultra thick, fill=accentorange!20, minimum width=3cm, minimum height=1cm, rounded corners] (fs) at (0, 2.5) {\textbf{Fragment Shader}};
+\node[draw=primaryblue, thick, fill=lightgray, minimum width=3cm, minimum height=1cm, rounded corners] (blend) at (0, 1) {\textbf{Depth \& Blending}};
+
+% Arrows
+\draw[-Stealth, thick] (fetch) -- (vs);
+\draw[-Stealth, thick] (vs) -- (rast);
+\draw[-Stealth, thick] (rast) -- (fs);
+\draw[-Stealth, thick] (fs) -- (blend);
+
+% Explanations (Right side)
+\node[right, font=\small, text width=6cm] at (2, 7) {Pulls \texttt{Vertex} structs and \texttt{Indices} from VRAM. (Fixed-Function)};
+\node[right, font=\small, text width=6cm] at (2, 5.5) {\textbf{[Programmable]} Transforms 3D Local pos to 4D Clip Space. Outputs varyings.};
+\node[right, font=\small, text width=6cm] at (2, 4) {Clips geometry, performs Perspective Divide, and generates 2D fragments.};
+\node[right, font=\small, text width=6cm] at (2, 2.5) {\textbf{[Programmable]} Calculates lighting and texture colors for each pixel.};
+\node[right, font=\small, text width=6cm] at (2, 1) {Z-Buffer testing and Alpha Blending to Framebuffer. (Fixed-Function)};
+
+\end{tikzpicture}
+\end{center}
+
+\section{Core Concepts}
+
+\begin{definition}[The Vertex Shader]
+A programmable stage that executes exactly **once per vertex**. Its primary, non-negotiable responsibility is to output the final vertex position in 4D Homogeneous Clip Space (\texttt{gl\_Position}). It also passes custom data (Normals, UVs) down the pipeline.
+\end{definition}
+
+\begin{definition}[Rasterization]
+A fixed-function (hardware-hardcoded) step. The GPU takes the 2D screen-space triangles and figures out exactly which pixels on the monitor are covered by the triangle. Each covered pixel generates a "Fragment."
+\end{definition}
+
+\begin{definition}[The Fragment Shader (Pixel Shader)]
+A programmable stage that executes exactly **once per generated fragment (pixel)**. Its primary responsibility is to calculate and output the final RGBA color of that pixel. It receives data from the Vertex Shader that has been smoothly interpolated across the surface of the triangle.
+\end{definition}
+
+\begin{definition}[Interpolation / Barycentric Coordinates]
+If a triangle has a Red vertex, a Green vertex, and a Blue vertex, what color is a pixel exactly in the center of the triangle? The Rasterizer calculates a weighted average based on the pixel's distance to the three vertices (Barycentric Coordinates) and automatically passes the blended color to the Fragment Shader.
+\end{definition}
+
+\section{Detailed Technical Explanation}
+
+\subsection{How Rasterization Works: Edge Functions}
+
+How does the GPU physically know if a pixel $(P_x, P_y)$ is inside a triangle defined by vertices $V_0, V_1, V_2$? It uses **Edge Functions** (essentially 2D cross products).
+
+An edge function $E(V_a, V_b, P)$ evaluates to:
+- $> 0$ if point $P$ is to the "right" of the line $V_a \to V_b$
+- $< 0$ if point $P$ is to the "left" of the line
+- $= 0$ if point $P$ is exactly on the line
+
+The Rasterizer evaluates the edge function for all three edges of the triangle simultaneously. If the result is positive for all three edges, the pixel is mathematically inside the triangle. Modern GPUs optimize this by only testing pixels within the bounding box of the 2D triangle.
+
+\section{Common Mistakes \& Pitfalls}
+
+\begin{commonmistake}[Vertex Shader Heavy Lifting]
+Developers sometimes attempt to calculate complex per-pixel lighting (like specular highlights) inside the Vertex Shader to save performance. Because the Vertex Shader only executes at the triangle corners, the lighting results are linearly interpolated across the face, resulting in horribly blocky, jagged, "Gouraud shaded" lighting. Lighting math belongs in the Fragment Shader.
+\end{commonmistake}
+
+\begin{warning}[Ignoring the Z-Buffer (Depth Testing)]
+If Depth Testing is disabled, the pipeline will simply draw triangles in the exact order you submit them to the GPU (the Painter's Algorithm). If you draw a distant mountain after drawing the player's character, the mountain will overwrite the character's pixels, rendering *over* them regardless of 3D depth. Always enable \texttt{GL\_DEPTH\_TEST}.
+\end{warning}
+
+\section{Summary \& Visual Takeaway}
+
+\begin{summary}[Chapter Key Takeaways]
+\begin{itemize}
+    \item The modern pipeline alternates between Fixed-Function hardware steps (Fetch, Rasterize, Blend) and Programmable software steps (Vertex Shader, Fragment Shader).
+    \item The Vertex Shader transforms geometry (Vertices); the Fragment Shader paints color (Pixels).
+    \item Rasterization bridges the 3D-to-2D gap by mathematically filling triangles with pixels using Edge Functions.
+    \item Data passed from Vertex to Fragment shaders is automatically interpolated via Barycentric coordinates.
+\end{itemize}
+\end{summary}
+
+\section{Exercises \& Projects}
+
+\begin{exercise}[Pipeline Tracing]
+A mesh with 1,000 vertices and 500 triangles is drawn to the screen. It covers exactly 50,000 pixels. How many times will the Vertex Shader execute? How many times will the Fragment Shader execute?
+\end{exercise}
+
+\begin{challenge}[Software Rasterizer]
+In a C++ \texttt{main} function, define three 2D points representing a triangle, and a 2D array representing a $64 \times 64$ screen. Loop over every pixel in the screen and implement the Edge Function mathematical check. If the pixel is inside the triangle, output a '\texttt{\#}' character to the console, otherwise output a '\texttt{.}'.
+\end{challenge}
+
+\section{Further Reading}
+
+\begin{itemize}
+    \item Akenine-Möller, T. et al. \textit{Real-Time Rendering, 4th Edition} (Chapter 2: The Graphics Rendering Pipeline) \cite{akeley2018real}.
+    \item Pineda, J. "A Parallel Algorithm for Polygon Rasterization", \textit{SIGGRAPH Computer Graphics}, 1988.
+\end{itemize}

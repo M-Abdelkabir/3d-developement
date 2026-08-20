@@ -1,0 +1,125 @@
+% --- Preamble required for this page ---
+% Add these packages to your main document's preamble:
+% \usepackage[a4paper, margin=2cm]{geometry}
+% \usepackage{tikz}
+% \usepackage{xcolor}
+% \usetikzlibrary{positioning, arrows.meta, shadows.blur, fit, backgrounds, calc}
+
+\chapter*{Complete Learning Roadmap}
+\addcontentsline{toc}{chapter}{Complete Learning Roadmap}
+
+\vspace{0.5cm}
+\noindent The following architectural flow illustrates the progression through the masterclass learning path, categorized into four strategic phases:
+
+\vspace{0.8cm}
+
+
+\begin{table}[htbp]
+    \centering
+    \renewcommand{\arraystretch}{1.3}
+    \label{tab:roadmap_summary}
+    \begin{tabular}{|l|p{4.2cm}|p{4cm}|l|}
+    \hline
+    \textbf{Phase} & \textbf{Main Objective} & \textbf{Key Technologies \& Concepts} & \textbf{Prerequisites} \\ \hline
+    1. Foundations & Build a robust low-level & C++17/20, RAII, Vector Math, Spatial & - \\ \cline{2-4}
+     & computational backbone. & Partitioning (Octrees, BVH). &  \\ \hline
+    2. Asset \& Graphics & Design the 3D asset pipeline & Blender, UV mapping, glTF, OpenGL, & Phase 1 \\ \cline{2-4}
+     & and real-time lighting. & GLSL shaders, PBR (Cook-Torrance). &  \\ \hline
+    3. Engineering & Develop a modular game & ECS, Multi-threading, Compute Shaders, & Phase 2 \\ \cline{2-4}
+     & engine with physics. & Rigid-body physics (Rapier), Skeletal Skinning. &  \\ \hline
+    4. Integration & Connect the engine to web frontends, & React, Three.js, WebGPU, WGSL, & Phase 3 \\ \cline{2-4}
+     & browser-based rendering, AI systems, and digital twin data. & NPC perception, Digital Twins. &  \\ \hline
+    \end{tabular}
+    \caption{Strategic breakdown of the learning phases, objectives, key technologies, and prerequisites.}
+\end{table}
+
+% --- FIGURE ENVIRONNEMENT FOR THE TIKZ DIAGRAM ---
+\begin{figure}[htbp] % "htbp" permet à LaTeX de placer la figure où c'est le mieux
+    \centering
+    \resizebox{\textwidth}{!}{ % Prevents the diagram from overflowing the page
+    \begin{tikzpicture}[
+        % Color definitions
+        color1/.style={fill=cyan!15, draw=cyan!70!black},
+        color2/.style={fill=green!10, draw=green!70!black},
+        color3/.style={fill=orange!10, draw=orange!70!black},
+        color4/.style={fill=purple!10, draw=purple!70!black},
+        % Node styles
+        basebox/.style={
+            rectangle, rounded corners=4pt, align=center, 
+            minimum width=4.2cm, minimum height=2cm, 
+            font=\small\bfseries, drop shadow={opacity=0.4, shadow xshift=1pt, shadow yshift=-2pt}
+        },
+        cat1/.style={basebox, color1},
+        cat2/.style={basebox, color2},
+        cat3/.style={basebox, color3},
+        cat4/.style={basebox, color4},
+        % Phase box style
+        phasebox/.style={
+            draw=gray!30, thick, dashed, rounded corners=12pt, 
+            inner sep=30pt, fill=gray!4
+        },
+        phaselabel/.style={
+            anchor=north west, font=\bfseries\small\itshape, text=gray!80!black
+        },
+        arrow/.style={-Stealth, thick, color=gray!70, shorten >=2pt, shorten <=2pt}
+    ]
+
+    % --- NODES (12 steps) ---
+    % Row 1 : Foundations
+    \node[cat1] (p1) {1. Systems Programming\\ \scriptsize{\textcolor{gray}{C++17/20, RAII, DOP}}};
+    \node[cat1, right=1cm of p1] (p2) {2. 3D Mathematics\\ \scriptsize{\textcolor{gray}{Vectors, Matrices, Quaternions}}};
+    \node[cat1, right=1cm of p2] (p3) {3. 3D Geometry \& Data\\ \scriptsize{\textcolor{gray}{Meshes, Octrees, BVH}}};
+
+    % Row 2 : Assets & Rendering
+    \node[cat2, below=2.5cm of p1] (p4) {4. Asset Pipeline\\ \scriptsize{\textcolor{gray}{Modeling, UV, glTF}}};
+    \node[cat2, right=1cm of p4] (p5) {5. Rendering \& OpenGL\\ \scriptsize{\textcolor{gray}{Rasterization, GLSL, VBO/VAO}}};
+    \node[cat2, right=1cm of p5] (p6) {6. PBR \& Lighting\\ \scriptsize{\textcolor{gray}{Cook-Torrance, SSAO}}};
+
+    % Row 3 : Engine & Tech
+    \node[cat3, below=2.5cm of p4] (p7) {7. Physics \& Animation\\ \scriptsize{\textcolor{gray}{Skeletal Skinning, SAT, Rapier}}};
+    \node[cat3, right=1cm of p7] (p8) {8. Engine Architecture\\ \scriptsize{\textcolor{gray}{ECS, Multi-threading, Compute}}};
+    \node[cat3, right=1cm of p8] (p9) {9. Ray Tracing \& Culling\\ \scriptsize{\textcolor{gray}{Path Tracing, GPU Culling}}};
+
+    % Row 4 : Web, AI & Final
+    \node[cat4, below=2.5cm of p7] (p10) {10. Web Stack \& WebGPU\\ \scriptsize{\textcolor{gray}{React, Three.js, R3F, WGSL}}};
+    \node[cat4, right=1cm of p10] (p11) {11. AI \& Simulation\\ \scriptsize{\textcolor{gray}{NPCs, Perception, Digital Twins}}};
+    \node[cat4, right=1cm of p11] (p12) {12. Final Commercial Project\\ \scriptsize{\textcolor{gray}{Complete Engine Game \& Portfolio}}};
+
+    % --- ARROWS (Orthogonal paths) ---
+    \draw[arrow] (p1.east) -- (p2.west);
+    \draw[arrow] (p2.east) -- (p3.west);
+    \draw[arrow] (p3.south) -- (p4.north); % Bypass down to middle row
+
+    \draw[arrow] (p4.east) -- (p5.west);
+    \draw[arrow] (p5.east) -- (p6.west);
+    \draw[arrow] (p6.south) -- (p7.north);
+
+    \draw[arrow] (p7.east) -- (p8.west);
+    \draw[arrow] (p8.east) -- (p9.west);
+    \draw[arrow] (p9.south) -- (p10.north); % Branch to Web/AI
+
+    \draw[arrow] (p10.east) -- (p11.west);
+    \draw[arrow] (p11.east) -- (p12.west);
+
+    % --- PHASE BOUNDING BOXES ---
+    \begin{scope}[on background layer]
+        \node[phasebox, fit=(p1)(p3)] (phase1) {};
+        \node[phaselabel] at (phase1.north west) {\textbf{Phase 1: Foundations} \\ \tiny{(Core Logic \& Math)}};
+        
+        \node[phasebox, fit=(p4)(p6)] (phase2) {};
+        \node[phaselabel] at (phase2.north west) {\textbf{Phase 2: Asset \& Graphics} \\ \tiny{(Pipeline \& Real-time Rendering)}};
+        
+        \node[phasebox, fit=(p7)(p9)] (phase3) {};
+        \node[phaselabel] at (phase3.north west) {\textbf{Phase 3: Engineering} \\ \tiny{(Physics, Architecture \& Advanced Shading)}};
+
+        \node[phasebox, fit=(p10)(p12)] (phase4) {};
+        \node[phaselabel] at (phase4.north west) {\textbf{Phase 4: Integration} \\ \tiny{(Web, AI \& Final Release)}};
+    \end{scope}
+
+    \end{tikzpicture}
+    } % end resizebox
+    \caption{Architectural flow of the complete learning roadmap, categorized into four strategic phases.}
+    \label{fig:learning_roadmap}
+\end{figure}
+
+\vspace{0.5cm}

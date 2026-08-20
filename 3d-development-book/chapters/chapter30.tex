@@ -1,0 +1,151 @@
+% Chapter 30: Screen Space Ambient Occlusion (SSAO)
+
+\chapter{Screen Space Ambient Occlusion (SSAO)}
+\label{chap:screen_space_ambient_occlusion}
+
+\section{Introduction}
+
+In standard lighting models, ambient light is treated as a flat, uniform constant across the entire screen. However, in the physical world, light struggles to reach into tight crevices, corners, cracks, and the undersides of furniture. 
+
+Calculating true global illumination bouncing is computationally prohibitive for real-time applications. In 2007, Crytek introduced **Screen Space Ambient Occlusion (SSAO)** for the game *Crysis*. SSAO approximates contact shadowing entirely in screen space as a post-processing pass by sampling surrounding depth values in a hemisphere around each pixel, revolutionizing real-time ambient lighting.
+
+\section{Learning Objectives}
+
+By completing this chapter, you will be able to:
+\begin{itemize}
+    \item Understand the physical concept of Ambient Occlusion (contact shadowing).
+    \item Construct a Hemisphere Kernel of sample vectors aligned to surface normals.
+    \item Utilize a G-Buffer storing View-Space Normals and Positions.
+    \item Write a GLSL SSAO Fragment Shader and a bilateral blur pass to remove noise.
+\end{itemize}
+
+\section{Prerequisites}
+
+You should understand Framebuffers from Chapter \ref{chap:textures_and_framebuffers} and Post-Processing from Chapter \ref{chap:textures_and_framebuffers}.
+
+\section{Why This Topic Matters}
+
+SSAO is what prevents 3D scenes from looking flat and synthetic. It adds weight and grounding to objects—adding dark soft shadows where a chair leg meets the carpet, or inside folds of character clothing.
+
+\section{Visual Intuition}
+
+The sampling hemisphere used by SSAO to calculate Crevice Occlusion is illustrated below:
+
+\begin{center}
+\begin{tikzpicture}[scale=1.2]
+
+% Flat Surface vs Crevice
+\draw[ultra thick, primaryblue] (-2, 0) -- (0, 0) -- (0, 2) -- (2, 2);
+\node[above, primaryblue, font=\bfseries] at (1, 2) {Wall};
+\node[below, primaryblue, font=\bfseries] at (-1, 0) {Floor};
+
+% Corner Pixel
+\filldraw[black] (0,0) circle (2pt) node[below right]{$P$};
+
+% Hemisphere
+\draw[thick, dashed, secondaryteal] (1.2, 1.2) arc (45:225:1.7);
+\draw[->, ultra thick, secondaryteal] (0,0) -- (0.8, 0.8) node[above right]{Normal $N$};
+
+% Samples
+\filldraw[red] (0.2, 1.2) circle (2pt) node[right, font=\tiny]{Occluded (Inside Geometry)};
+\filldraw[red] (-0.3, 0.9) circle (2pt);
+\filldraw[red] (0.9, 0.3) circle (2pt);
+\filldraw[boxgreen] (-1.0, 1.0) circle (2pt) node[left, font=\tiny]{Unoccluded (Open Air)};
+\filldraw[boxgreen] (-0.5, 1.5) circle (2pt);
+
+\end{tikzpicture}
+\end{center}
+
+\section{Core Concepts}
+
+\begin{definition}[G-Buffer Requirements]
+SSAO requires two textures generated during a geometry pre-pass:
+1. **Position Texture:** View-space 3D coordinates $(x,y,z)$ of each pixel.
+2. **Normal Texture:** View-space Normal vectors $(N_x, N_y, N_z)$ of each pixel.
+\end{definition}
+
+\begin{definition}[Hemisphere Kernel Sampling]
+Around each pixel $P$, we generate 32 to 64 random 3D sample points distributed inside a hemisphere oriented along the surface normal $N$. Each sample point is projected into screen space $(u,v)$ to read the actual geometry depth from the G-Buffer. If the geometry depth is closer to the camera than our sample point, that sample is **Occluded**. The ratio of occluded samples gives the Occlusion Factor ($0.0$ to $1.0$).
+\end{definition}
+
+\section{Complete Code Implementation}
+
+\begin{lstlisting}[language=C++, caption={GLSL SSAO Fragment Shader}, label={lst:glsl_ssao}]
+#version 460 core
+
+out float FragColor;
+
+in vec2 vUV;
+
+uniform sampler2D gPosition;
+uniform sampler2D gNormal;
+uniform sampler2D texNoise;
+
+uniform vec3 samples[64];
+uniform mat4 gProjection;
+
+const float radius = 0.5; // Sampling radius in world units
+const float bias   = 0.025;
+
+void main() {
+    // 1. Get input data from G-Buffer (View Space)
+    vec3 fragPos = texture(gPosition, vUV).xyz;
+    vec3 normal  = normalize(texture(gNormal, vUV).rgb);
+    
+    // 2. Get random rotation vector to rotate sample hemisphere (eliminates banding)
+    vec2 noiseScale = vec2(1280.0/4.0, 720.0/4.0); // 4x4 noise texture tiled across screen
+    vec3 randomVec  = normalize(texture(texNoise, vUV * noiseScale).xyz);
+    
+    // 3. Construct TBN matrix to align hemisphere to surface normal
+    vec3 tangent  = normalize(randomVec - normal * dot(randomVec, normal));
+    vec3 bitangent = cross(normal, tangent);
+    mat3 TBN       = mat3(tangent, bitangent, normal);
+    
+    // 4. Iterate over sample kernel
+    float occlusion = 0.0;
+    for(int i = 0; i < 64; ++i) {
+        // Position sample in View Space
+        vec3 samplePos = TBN * samples[i]; 
+        samplePos = fragPos + samplePos * radius;
+        
+        // Project sample position to Screen Space UV
+        vec4 offset = vec4(samplePos, 1.0);
+        offset      = gProjection * offset;    // View to Clip space
+        offset.xyz /= offset.w;               // Perspective divide
+        offset.xyz  = offset.xyz * 0.5 + 0.5; // Transform to [0,1] UV
+        
+        // Read geometry depth at sample's screen location
+        float sampleDepth = texture(gPosition, offset.xy).z;
+        
+        // Range check to prevent distant background objects from occluding foreground
+        float rangeCheck = smoothstep(0.0, 1.0, radius / abs(fragPos.z - sampleDepth));
+        occlusion += (sampleDepth >= samplePos.z + bias ? 1.0 : 0.0) * rangeCheck;
+    }
+    
+    // Normalize and invert (0 = fully occluded, 1 = unoccluded)
+    occlusion = 1.0 - (occlusion / 64.0);
+    FragColor = occlusion;
+}
+\end{lstlisting}
+
+\section{Summary \& Key Takeaways}
+
+\begin{summary}[Chapter Key Takeaways]
+\begin{itemize}
+    \item SSAO simulates ambient contact shadows in screen space.
+    \item It uses a hemisphere of 32-64 sample points oriented along the surface normal.
+    \item A random noise texture rotates the hemisphere per-pixel, converting banding artifacts into high-frequency noise.
+    \item A subsequent bilateral blur pass removes the noise while preserving sharp geometric edges.
+\end{itemize}
+\end{summary}
+
+\section{Exercises \& Further Reading}
+
+\begin{exercise}[SSAO Blur Pass]
+Write a 2D bilateral blur fragment shader that samples the raw SSAO texture in a $4 \times 4$ grid, averaging neighbor occlusion values only if their depth values are within $0.05$ units of the center pixel.
+\end{exercise}
+
+\begin{itemize}
+    \item Mittring, M. "Finding Next-Gen: CryEngine 2", \textit{SIGGRAPH Course Notes}, 2007.
+    \item de Vries, J. \textit{LearnOpenGL} (Section: SSAO) \cite{learnopengl}.
+\end{itemize}

@@ -1,0 +1,60 @@
+% Chapter 93: Data Validation & Quality Gates
+
+\chapter{Data Validation \& Quality Gates}
+\label{chap:data_validation}
+
+\section{Introduction}
+Data validation and quality gates prevent broken assets from reaching downstream builds and save costly iteration time.
+
+\section{Learning Objectives}
+\begin{itemize}
+	\item Define automated checks and quality gates for production assets.
+\end{itemize}
+
+\section{Prerequisites}
+Familiarity with asset formats, unit tests, and CI concepts.
+
+\section{Core Concepts (TikZ)}
+\begin{center}
+\begin{tikzpicture}[node distance=1cm,auto]
+	\node[draw,rounded corners] (ingest) {Ingest};
+	\node[draw,rounded corners,right=of ingest] (validate) {Validation};
+	\node[draw,rounded corners,right=of validate] (gate) {Quality Gate};
+	\draw[->] (ingest) -- (validate) -- (gate);
+\end{tikzpicture}
+\end{center}
+
+\section{Detailed Explanation \& Real-World Code Example}
+Discuss automated checks: format validation, missing references, naming conventions, and content heuristics.
+
+\section{Code Walkthrough}
+Show scripts that run validation on CI and report findings with actionable error messages.
+
+\section{Common Mistakes / Anti-Patterns}
+\begin{itemize}
+	\item Overly strict gates that block iteration; balance automation with developer productivity.
+\end{itemize}
+
+\section{Performance / Security Considerations}
+Run heavy checks asynchronously and sanitize third-party assets before processing.
+
+\section{Testing Strategy}
+Create representative asset suites to exercise validators and regression-check results.
+
+\section{Summary}
+Quality gates enforce standards while enabling scalable team workflows.
+
+\section{Exercises}
+\begin{enumerate}
+	\item Implement a validator that checks for missing textures and invalid metadata.
+\end{enumerate}
+
+\section{Mini-Project}
+Set up a CI job that validates assets and blocks merges when critical checks fail.
+
+\section{In-Depth Internals}
+Discuss incremental validation, caching validation results, and error prioritization.
+
+\section{Extended Example \& Test}
+Provide sample assets and integration tests for the validation pipeline.
+

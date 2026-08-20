@@ -1,0 +1,60 @@
+% Chapter 104: Industry Case Study: Web 3D Platform
+
+\chapter{Industry Case Study: Web 3D Platform}
+\label{chap:case_study_web3d}
+
+\section{Introduction}
+This case study examines a large-scale web 3D platform: architecture choices, scaling strategies, and performance trade-offs.
+
+\section{Learning Objectives}
+\begin{itemize}
+	\item Understand scaling, streaming, and performance strategies for web-based 3D platforms.
+\end{itemize}
+
+\section{Prerequisites}
+Knowledge of web performance, networking, and Three.js/WebGL or similar toolchains.
+
+\section{Core Concepts (TikZ)}
+\begin{center}
+\begin{tikzpicture}[node distance=1cm,auto]
+	\node[draw,rounded corners] (client) {Client (Browser)};
+	\node[draw,rounded corners,right=of client] (cdn) {CDN/Streaming};
+	\node[draw,rounded corners,right=of cdn] (backend) {Backend Services};
+	\draw[->] (client) -- (cdn) -- (backend);
+\end{tikzpicture}
+\end{center}
+
+\section{Detailed Explanation \& Real-World Code Example}
+Discuss asset streaming, progressive loading, and edge caching strategies for web delivery.
+
+\section{Code Walkthrough}
+Show client-side streaming logic and server-side packaging for progressive delivery.
+
+\section{Common Mistakes / Anti-Patterns}
+\begin{itemize}
+	\item Sending large monolithic packages instead of chunked progressive bundles.
+\end{itemize}
+
+\section{Performance / Security Considerations}
+Consider client memory limits, network variability, and secure delivery (CORS, CSP).
+
+\section{Testing Strategy}
+Test under simulated network conditions and various client hardware capabilities.
+
+\section{Summary}
+Scaling web 3D requires careful attention to progressive streaming and client resource constraints.
+
+\section{Exercises}
+\begin{enumerate}
+	\item Implement a progressive GLTF loader that requests LOD tiles based on camera distance.
+\end{enumerate}
+
+\section{Mini-Project}
+Create a small web 3D demo with progressive loading, LOD, and streaming metrics.
+
+\section{In-Depth Internals}
+Discuss incremental parsing, streaming decoders, and SRV caching strategies.
+
+\section{Extended Example \& Test}
+Provide scripts to benchmark streaming performance across networks and devices.
+

@@ -1,0 +1,60 @@
+% Chapter 71: Editor Integration Techniques
+
+\chapter{Editor Integration Techniques}
+\label{chap:editor_integration}
+
+\section{Introduction}
+Editor integration techniques enable fast iteration through live previews, hot-reload, and tool pipelines.
+
+\section{Learning Objectives}
+\begin{itemize}
+	\item Implement asset hot-reload, shader recompilation, and live scene previews.
+\end{itemize}
+
+\section{Prerequisites}
+Basic knowledge of file watchers, build pipelines, and shader toolchains.
+
+\section{Core Concepts (TikZ)}
+\begin{center}
+\begin{tikzpicture}[node distance=1cm,auto]
+	\node[draw,rounded corners] (editor) {Editor};
+	\node[draw,rounded corners,right=of editor] (watcher) {File Watcher};
+	\node[draw,rounded corners,right=of watcher] (engine) {Engine};
+	\draw[->] (editor) -- (watcher) -- (engine);
+\end{tikzpicture}
+\end{center}
+
+\section{Detailed Explanation \& Real-World Code Example}
+Discuss safe hot-reload strategies and incremental shader recompilation.
+
+\section{Code Walkthrough}
+Provide sample file-watcher code that triggers safe reloads on the engine thread.
+
+\section{Common Mistakes / Anti-Patterns}
+\begin{itemize}
+	\item Reloading assets synchronously on the main thread causing stutters.
+\end{itemize}
+
+\section{Performance / Security Considerations}
+Validate and sandbox hot-loaded scripts/shaders to avoid crashes and exploits.
+
+\section{Testing Strategy}
+Integrate smoke tests for reload workflows and watch behavior under rapid changes.
+
+\section{Summary}
+Editor integration dramatically speeds iteration when implemented safely and efficiently.
+
+\section{Exercises}
+\begin{enumerate}
+	\item Implement a file-watcher that triggers a shader recompile and live update.
+\end{enumerate}
+
+\section{Mini-Project}
+Create an editor plugin that supports live-preview and tracks dependency graphs for assets.
+
+\section{In-Depth Internals}
+Discuss dependency graphs, incremental compilation, and rollback on failure.
+
+\section{Extended Example \& Test}
+Provide integration tests and a sample plugin demonstrating live updates.
+

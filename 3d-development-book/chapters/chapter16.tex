@@ -1,0 +1,266 @@
+% Chapter 16: Projections and Coordinate Spaces
+
+\chapter{Projections and Coordinate Spaces}
+\label{chap:projections_and_coordinate_spaces}
+
+\section{Introduction}
+
+How does a 3D environment composed of depth, height, and width collapse into a flat 2D grid of pixels on a computer monitor? This transformation is achieved through the **Coordinate Space Pipeline**. Vertices flow through a series of spaces—Local Space, World Space, View Space, Clip Space, and finally Screen Space—using highly specialized $4 \times 4$ matrices.
+
+Among these transformations, **Perspective Projection** is arguably the most fundamental optical concept in 3D graphics, simulating the human eye's property of foreshortening (objects appearing smaller as they move further away). This chapter explores camera view matrices, perspective and orthographic projections, normalized device coordinates (NDC), and the non-linear depth buffer.
+
+\section{Learning Objectives}
+
+By completing this chapter, you will be able to:
+\begin{itemize}
+    \item Trace the complete matrix transformation pipeline from Local Space to Screen Space.
+    \item Derive and construct a Camera View Matrix using the \texttt{LookAt} algorithm.
+    \item Understand the mathematical derivation of the Perspective Projection Matrix and the $w$-divide.
+    \item Implement Orthographic Projection for 2D UI rendering and directional shadow mapping.
+    \item Explain Z-fighting, depth buffer non-linearity, and how to mitigate them using Reversed-Z.
+\end{itemize}
+
+\section{Prerequisites}
+
+You should understand homogeneous coordinates, matrix multiplication, and $4 \times 4$ matrix composition from Chapter \ref{chap:matrices_and_linear_transformations}.
+
+\section{Why This Topic Matters}
+
+If you fail to understand the projection pipeline, you will encounter clipped geometry, distorted aspect ratios, inverted axes, and severe Z-fighting flickering on distant mountains. Every vertex shader in OpenGL, Vulkan, and WebGPU terminates by outputting coordinates in Clip Space; understanding how to get them there is mandatory.
+
+\section{Visual Intuition}
+
+The Coordinate Space Transformation Pipeline is illustrated below:
+
+\begin{center}
+\begin{tikzpicture}[scale=0.9]
+
+% 1. Local Space
+\draw[thick, primaryblue, fill=codebg] (0,3) rectangle (3,5);
+\node[above, primaryblue, font=\bfseries] at (1.5,5) {1. Local Space};
+\draw[thick, accentorange] (1, 3.5) -- (2, 3.5) -- (1.5, 4.5) -- cycle; % Triangle
+
+% Arrow 1
+\draw[-Stealth, thick] (3.1, 4) -- (4.4, 4) node[midway, above, font=\tiny\bfseries]{Model Matrix};
+
+% 2. World Space
+\draw[thick, primaryblue, fill=codebg] (4.5,3) rectangle (7.5,5);
+\node[above, primaryblue, font=\bfseries] at (6.0,5) {2. World Space};
+\draw[thick, accentorange, rotate around={30:(5.5,4)}] (5, 3.5) -- (6, 3.5) -- (5.5, 4.5) -- cycle;
+\filldraw[black] (6.8, 3.5) circle (1.5pt) node[below, font=\tiny] {Camera};
+
+% Arrow 2
+\draw[-Stealth, thick] (7.6, 4) -- (8.9, 4) node[midway, above, font=\tiny\bfseries]{View Matrix};
+
+% 3. View Space
+\draw[thick, primaryblue, fill=codebg] (9.0,3) rectangle (12.0,5);
+\node[above, primaryblue, font=\bfseries] at (10.5,5) {3. View Space};
+\draw[thick, accentorange] (9.5, 3.5) -- (10.5, 3.5) -- (10, 4.5) -- cycle; % Centered to camera at origin
+
+% Arrow 3 (Wraps around to bottom line)
+\draw[-Stealth, thick] (10.5, 2.9) -- (10.5, 2.3) -- (1.5, 2.3) -- (1.5, 1.6) node[midway, left, font=\tiny\bfseries]{Projection Matrix};
+
+% 4. Clip Space / NDC
+\draw[thick, primaryblue, fill=codebg] (0, -0.5) rectangle (3, 1.5);
+\node[above, primaryblue, font=\bfseries] at (1.5, 1.5) {4. Clip Space (NDC)};
+\draw[dashed] (0.5, 0) rectangle (2.5, 1.0); % NDC Box [-1, 1]
+\draw[thick, boxpurple] (1, 0.2) -- (2, 0.2) -- (1.5, 0.8) -- cycle;
+
+% Arrow 4
+\draw[-Stealth, thick] (3.1, 0.5) -- (4.4, 0.5) node[midway, above, font=\tiny\bfseries]{Viewport Transform};
+
+% 5. Screen Space
+\draw[thick, primaryblue, fill=codebg] (4.5,-0.5) rectangle (7.5,1.5);
+\node[above, primaryblue, font=\bfseries] at (6.0, 1.5) {5. Screen Space};
+\draw[thick, boxgreen] (5, 0.2) rectangle (7, 1.2); % Screen pixels
+\filldraw[black] (5.5, 0.5) rectangle (5.7, 0.7); % A pixel
+
+\end{tikzpicture}
+\end{center}
+
+\section{Core Concepts}
+
+\begin{definition}[Coordinate Spaces]
+The rendering pipeline transforms vertices through the following coordinate spaces:
+\begin{enumerate}
+    \item **Local Space:** Coordinates relative to the object's origin.
+    \item **World Space:** Absolute coordinates in the global scene environment.
+    \item **View Space (Eye/Camera Space):** Coordinates relative to the camera's position and orientation. The camera rests at $(0,0,0)$ looking down the $-Z$ axis.
+    \item **Clip Space:** Coordinates after applying projection. Vertices outside the $[-w, w]$ range are clipped.
+    \item **Normalized Device Coordinates (NDC):** Clip coordinates divided by $w$. The resulting coordinates map exactly to the range $[-1, 1]$ on the X, Y, and Z axes.
+    \item **Screen Space:** 2D pixel coordinates mapped to the window resolution (e.g., $1920 \times 1080$).
+\end{enumerate}
+\end{definition}
+
+\begin{definition}[View Matrix and LookAt]
+The **View Matrix** $V$ transforms World Space into View Space. It is mathematically the inverse of the camera's Model Matrix. It can be constructed using a position $\mathbf{p}$, a target point $\mathbf{t}$, and a world up vector $\mathbf{u}_{\text{world}}$.
+\end{definition}
+
+\begin{definition}[Perspective Projection Matrix]
+The Perspective matrix maps a truncated pyramid viewing volume (the frustum) into the homogeneous clip cube. It is defined by four parameters:
+- **FOV (Field of View):** The vertical viewing angle (e.g., $60^\circ$ or $90^\circ$).
+- **Aspect Ratio:** Screen width divided by height ($w / h$).
+- **Near Plane ($n$):** The closest distance rendered.
+- **Far Plane ($f$):** The furthest distance rendered.
+\end{definition}
+
+\section{Mathematical Foundations \& Formal Proofs}
+
+\subsection{Constructing the LookAt View Matrix}
+
+Given a camera position $\mathbf{p}$, a target position $\mathbf{t}$, and a world up vector $\mathbf{U}$, we extract the orthonormal camera axes (Forward $\mathbf{F}$, Right $\mathbf{R}$, Up $\mathbf{V}$):
+
+\begin{align}
+\mathbf{F} &= \frac{\mathbf{t} - \mathbf{p}}{\|\mathbf{t} - \mathbf{p}\|} \\
+\mathbf{R} &= \frac{\mathbf{F} \times \mathbf{U}}{\|\mathbf{F} \times \mathbf{U}\|} \\
+\mathbf{V} &= \mathbf{R} \times \mathbf{F}
+\end{align}
+
+Since we want to transform the world \textit{inversely} to the camera's position, the View Matrix is constructed as the combination of a rotation matrix (transposed, as it's orthonormal) and a translation matrix (negated):
+
+\begin{equation}
+V = \begin{bmatrix}
+R_x & R_y & R_z & -\mathbf{R} \cdot \mathbf{p} \\
+V_x & V_y & V_z & -\mathbf{V} \cdot \mathbf{p} \\
+-F_x & -F_y & -F_z & \mathbf{F} \cdot \mathbf{p} \\
+0 & 0 & 0 & 1
+\end{bmatrix}
+\end{equation}
+
+\subsection{Perspective Projection Matrix Derivation}
+
+The perspective matrix performs two critical operations: mapping the frustum limits to $[-1, 1]$ and storing the $-Z$ view coordinate into the $w$ homogeneous component to trigger the **Perspective Divide** hardware step ($x_{ndc} = x_{clip} / w_{clip}$).
+
+For an OpenGL standard (Right-Handed, Depth $[-1, 1]$):
+\begin{equation}
+P_{\text{persp}} = \begin{bmatrix}
+\frac{1}{\text{aspect} \cdot \tan(\frac{fov}{2})} & 0 & 0 & 0 \\
+0 & \frac{1}{\tan(\frac{fov}{2})} & 0 & 0 \\
+0 & 0 & -\frac{f + n}{f - n} & -\frac{2fn}{f - n} \\
+0 & 0 & -1 & 0
+\end{bmatrix}
+\end{equation}
+
+\section{Detailed Technical Explanation}
+
+\subsection{Z-Buffer Non-Linearity}
+
+When the GPU performs the homogeneous divide by $w$ (which holds the $-Z_{view}$ depth), the resulting NDC depth $Z_{ndc}$ becomes inversely proportional to $Z_{view}$. 
+
+\begin{equation}
+Z_{ndc} = \frac{(f + n) Z_{view} + 2fn}{(f - n) Z_{view}}
+\end{equation}
+
+This creates a highly **non-linear depth buffer**. 90\% of the floating-point precision in the Z-buffer is concentrated very close to the near plane. If you place your near plane at $0.0001$ and far plane at $10000.0$, geometry in the distance will lack depth precision, resulting in **Z-fighting** (flickering overlapping triangles).
+
+\section{Complete Code Implementation}
+
+\begin{lstlisting}[language=C++, caption={Complete C++17 Camera Matrix Generator}, label={lst:cpp_camera}]
+#include <cmath>
+
+// Forward declarations of Vector3, Vector4, Matrix4x4 from previous chapters
+struct Vector3 { float x,y,z; /* ... */ };
+struct Matrix4x4 { float m[16]; /* ... */ };
+
+class CameraMath {
+public:
+    // Generate View Matrix using LookAt algorithm
+    static Matrix4x4 LookAt(const Vector3& eye, const Vector3& target, const Vector3& up) {
+        Vector3 f = (target - eye).Normalized();
+        Vector3 r = f.Cross(up).Normalized();
+        Vector3 u = r.Cross(f);
+
+        Matrix4x4 mat = Matrix4x4::Identity();
+        mat.m[0] = r.x;  mat.m[4] = r.y;  mat.m[8]  = r.z;
+        mat.m[1] = u.x;  mat.m[5] = u.y;  mat.m[9]  = u.z;
+        mat.m[2] = -f.x; mat.m[6] = -f.y; mat.m[10] = -f.z;
+        
+        mat.m[12] = -r.Dot(eye);
+        mat.m[13] = -u.Dot(eye);
+        mat.m[14] = f.Dot(eye);
+        return mat;
+    }
+
+    // Generate Perspective Projection Matrix (OpenGL/WebGL standard -1 to 1)
+    static Matrix4x4 Perspective(float fovRadians, float aspect, float nearZ, float farZ) {
+        Matrix4x4 mat{}; // Zero-initialized
+        float tanHalfFov = std::tan(fovRadians / 2.0f);
+        
+        mat.m[0] = 1.0f / (aspect * tanHalfFov);
+        mat.m[5] = 1.0f / tanHalfFov;
+        mat.m[10] = -(farZ + nearZ) / (farZ - nearZ);
+        mat.m[11] = -1.0f;
+        mat.m[14] = -(2.0f * farZ * nearZ) / (farZ - nearZ);
+        
+        return mat;
+    }
+
+    // Generate Orthographic Projection Matrix (For UI, 2D, or Shadow Maps)
+    static Matrix4x4 Orthographic(float left, float right, float bottom, float top, float nearZ, float farZ) {
+        Matrix4x4 mat = Matrix4x4::Identity();
+        mat.m[0] = 2.0f / (right - left);
+        mat.m[5] = 2.0f / (top - bottom);
+        mat.m[10] = -2.0f / (farZ - nearZ);
+        
+        mat.m[12] = -(right + left) / (right - left);
+        mat.m[13] = -(top + bottom) / (top - bottom);
+        mat.m[14] = -(farZ + nearZ) / (farZ - nearZ);
+        
+        return mat;
+    }
+};
+\end{lstlisting}
+
+\section{Common Mistakes \& Pitfalls}
+
+\begin{commonmistake}[Near Plane Set to 0.0]
+Setting the perspective projection near plane ($n$) to exactly $0.0$ causes a division by zero mathematically during projection matrix construction, destroying the matrix with NaNs or Infinity values, rendering the screen completely black.
+\end{commonmistake}
+
+\begin{warning}[FOV Degrees vs Radians Mismatch]
+The C++ standard library \texttt{std::tan} strictly expects radians. Passing a Field of View of 60.0 (degrees) into a projection matrix generator instead of $60.0 \times (\pi / 180)$ will create an impossibly warped camera view.
+\end{warning}
+
+\section{Debugging \& Best Practices}
+
+\begin{debugging}[Mitigating Z-Fighting using Reversed-Z]
+Modern engines (like Unreal Engine 5) fix Z-buffer precision issues by using a floating-point depth buffer mapped in reverse ($Z_{ndc}$ goes from $1.0$ at Near to $0.0$ at Far). This perfectly balances the non-linear math projection against IEEE-754 floating-point exponent density, virtually eliminating Z-fighting on distant objects.
+\end{debugging}
+
+\section{Performance Considerations}
+
+\begin{performance}[Precomputing View-Projection (VP) Matrices]
+The GPU vertex shader processes the equation $\mathbf{v}_{\text{clip}} = P \cdot V \cdot M \cdot \mathbf{v}_{\text{local}}$. Since the Projection and View matrices are identical for every object in the scene, pre-multiply $VP = P \cdot V$ on the CPU once per frame. This saves 64 floating-point operations per vertex on the GPU.
+\end{performance}
+
+\section{Summary \& Visual Takeaway}
+
+\begin{summary}[Chapter Key Takeaways]
+\begin{itemize}
+    \item Vertices move through Local $\to$ World $\to$ View $\to$ Clip $\to$ NDC $\to$ Screen spaces.
+    \item The View Matrix is constructed via the LookAt algorithm to simulate a camera.
+    \item The Perspective Matrix maps a frustum volume into homogeneous clip space and copies $-Z$ into $w$ for hardware division.
+    \item Z-buffer precision is highly non-linear; push the near plane as far away from the camera as visually acceptable to avoid Z-fighting.
+\end{itemize}
+\end{summary}
+
+\section{Exercises \& Projects}
+
+\begin{exercise}[Extracting the Camera Position from a View Matrix]
+Given an arbitrary $4 \times 4$ View Matrix generated by \texttt{LookAt}, write a mathematical proof or code function to extract the original camera position $(x, y, z)$ in world space.
+\end{exercise}
+
+\begin{project}[FPS Camera Controller]
+Create a \texttt{FlyCamera} class that stores a Position vector, Pitch, and Yaw. Implement an \texttt{Update(float deltaTime)} function that processes WASD keyboard input to move the camera forward, backward, left, and right along its local axes, then regenerates the View Matrix.
+\end{project}
+
+\begin{challenge}[Vulkan/WebGPU Depth Range Projection]
+The provided perspective matrix maps $Z$ from $[-1, 1]$ (OpenGL standard). Modify the matrix math to map $Z$ from $[0, 1]$ to support modern APIs like Vulkan, WebGPU, and DirectX 12 natively.
+\end{challenge}
+
+\section{Further Reading}
+
+\begin{itemize}
+    \item Lengyel, E. \textit{Mathematics for 3D Game Programming and Computer Graphics, 3rd Edition} (Chapter 5: Projections) \cite{lengyel2012mathematics}.
+    \item Akenine-Möller, T. et al. \textit{Real-Time Rendering, 4th Edition} (Chapter 4: View Transforms) \cite{akeley2018real}.
+\end{itemize}

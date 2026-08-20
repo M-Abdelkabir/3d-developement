@@ -1,0 +1,61 @@
+% Chapter 36: Compute Shaders & GPU Driven Rendering
+
+\chapter{Compute Shaders \& GPU Driven Rendering}
+\label{chap:compute_shaders}
+
+\section{Introduction}
+
+Traditionally, the CPU decides what objects to draw, performs frustum culling, builds draw calls, and issues commands to the GPU. For scenes with 500,000 objects, CPU-to-GPU draw call submission creates a massive bottleneck.
+
+**Compute Shaders** unlock general-purpose GPU computing (GPGPU). By moving frustum culling, LOD selection, and indirect command generation entirely onto the GPU, we achieve **GPU-Driven Rendering**, executing millions of draw calls with a single \texttt{glMultiDrawElementsIndirect} instruction.
+
+\section{Learning Objectives}
+
+By completing this chapter, you will be able to:
+\begin{itemize}
+    \item Write GLSL Compute Shaders specifying Work Groups (\texttt{layout(local\_size\_x = 64)}).
+    \item Read and write Shader Storage Buffer Objects (SSBOs).
+    \item Implement GPU-based Frustum Culling.
+    \item Issue Indirect Draw Calls using \texttt{glDrawElementsIndirect}.
+\end{itemize}
+
+\section{Code Implementation}
+
+\begin{lstlisting}[language=C++, caption={GLSL GPU Frustum Culling Compute Shader}, label={lst:glsl_compute}]
+#version 460 core
+
+layout(local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
+
+struct DrawCommand {
+    uint count;
+    uint instanceCount;
+    uint firstIndex;
+    uint baseVertex;
+    uint baseInstance;
+};
+
+layout(std430, binding = 0) buffer IndirectCommands {
+    DrawCommand commands[];
+};
+
+uniform vec4 uFrustumPlanes[6];
+
+void main() {
+    uint gID = gl_GlobalInvocationID.x;
+    
+    // Perform sphere-frustum test for object gID...
+    bool visible = true; 
+    
+    // Atomic update of instance count
+    commands[gID].instanceCount = visible ? 1 : 0;
+}
+\end{lstlisting}
+
+\section{Summary \& Takeaways}
+
+\begin{summary}[Chapter Key Takeaways]
+\begin{itemize}
+    \item Compute Shaders execute arbitrary parallel math on thousands of GPU cores without rasterization geometry pipelines.
+    \item GPU-Driven Rendering moves culling and draw call generation to VRAM, eliminating CPU overhead.
+\end{itemize}
+\end{summary}
